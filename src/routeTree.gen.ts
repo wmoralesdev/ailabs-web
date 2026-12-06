@@ -25,6 +25,7 @@ import { Route as SiteConsultoriaDeIaElSalvadorRouteImport } from './routes/_sit
 import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
 import { Route as SiteRecapRouteImport } from './routes/_site/recap'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
+import { Route as SiteWrappedRouteImport } from './routes/_site/wrapped'
 import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as EnAgendarRouteImport } from './routes/en/agendar'
 import { Route as EnAutomatizacionIaElSalvadorRouteImport } from './routes/en/automatizacion-ia-el-salvador'
@@ -120,6 +121,11 @@ const SiteTermsRoute = SiteTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteWrappedRoute = SiteWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => SiteRoute,
+} as any)
 const EnIndexRoute = EnIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof SitePrivacyRoute
   '/recap': typeof SiteRecapRoute
   '/terms': typeof SiteTermsRoute
+  '/wrapped': typeof SiteWrappedRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof SitePrivacyRoute
   '/recap': typeof SiteRecapRoute
   '/terms': typeof SiteTermsRoute
+  '/wrapped': typeof SiteWrappedRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/_site/privacy': typeof SitePrivacyRoute
   '/_site/recap': typeof SiteRecapRoute
   '/_site/terms': typeof SiteTermsRoute
+  '/_site/wrapped': typeof SiteWrappedRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/recap'
     | '/terms'
+    | '/wrapped'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -314,6 +324,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/recap'
     | '/terms'
+    | '/wrapped'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -344,6 +355,7 @@ export interface FileRouteTypes {
     | '/_site/privacy'
     | '/_site/recap'
     | '/_site/terms'
+    | '/_site/wrapped'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -481,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteTermsRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/wrapped': {
+      id: '/_site/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof SiteWrappedRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/en/': {
       id: '/en/'
       path: '/'
@@ -591,6 +610,7 @@ interface SiteRouteChildren {
   SitePrivacyRoute: typeof SitePrivacyRoute
   SiteRecapRoute: typeof SiteRecapRoute
   SiteTermsRoute: typeof SiteTermsRoute
+  SiteWrappedRoute: typeof SiteWrappedRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteEventsIndexRoute: typeof SiteEventsIndexRoute
 }
@@ -605,6 +625,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SitePrivacyRoute: SitePrivacyRoute,
   SiteRecapRoute: SiteRecapRoute,
   SiteTermsRoute: SiteTermsRoute,
+  SiteWrappedRoute: SiteWrappedRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteEventsIndexRoute: SiteEventsIndexRoute,
 }

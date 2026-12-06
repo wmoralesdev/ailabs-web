@@ -14,9 +14,9 @@ const mainClassName = "relative z-10 flex flex-1 flex-col bg-background"
 
 function SiteLayout() {
   const { locale, content } = useLocaleContext()
-  // /recap is an immersive deck: no header or footer chrome.
+  // /recap and /wrapped are immersive stories: no header or footer chrome.
   const chromeless = useRouterState({
-    select: (state) => state.location.pathname.endsWith("/recap"),
+    select: (state) => /\/(recap|wrapped)$/.test(state.location.pathname),
   })
 
   if (chromeless) {
