@@ -1,14 +1,19 @@
 import type { CSSProperties, ReactNode } from "react"
 
+import { HalftoneCanvas } from "@/components/halftone/halftone-canvas"
 import { cn } from "@/lib/utils"
 
 import { FONT } from "./fonts"
-import { PrintStage } from "./print"
+import { CELL, PrintStage } from "./print"
 import { NIGHT } from "./waves"
 import type { Palette } from "./waves"
 
 export const display: CSSProperties = { fontFamily: FONT.unbounded }
-export const mono: CSSProperties = { fontFamily: FONT.mono }
+/** Plus Jakarta Sans, the site's face: labels, eyebrows, asides. */
+export const accent: CSSProperties = {
+  fontFamily: FONT.accent,
+  fontWeight: 500,
+}
 
 /**
  * A story page: night, its printed light and the type on top, centred like
@@ -46,5 +51,25 @@ export function Sheet({
         {children}
       </div>
     </div>
+  )
+}
+
+/**
+ * The waves with the landing hero's mark printed live on the same grid,
+ * where the sheet's `data-halftone-slot` sits. For the cover and the
+ * screens before the stories.
+ */
+export function MarkStage({ palette }: { palette: Palette }) {
+  return (
+    <>
+      <PrintStage palette={palette} />
+      <HalftoneCanvas
+        src="/brand/ailabs-iso-dark.svg"
+        cell={CELL}
+        rest={0}
+        story
+        className="absolute inset-0 [--ht-accent:#8f7bff] [--ht-faint:transparent] [--ht-ink:#e4ddff] [--ht-ramp:off]"
+      />
+    </>
   )
 }

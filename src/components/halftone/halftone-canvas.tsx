@@ -240,7 +240,8 @@ function HalftoneCanvas({
         return
       }
 
-      if (!image || !image.naturalWidth) return
+      // A canvas being laid out or taken off the page has no grid to fill.
+      if (!image || !image.naturalWidth || cols < 1 || rows < 1) return
       // Contain the image in the area, measured in cells.
       const scale = Math.min(aw / image.naturalWidth, ah / image.naturalHeight)
       const iw = image.naturalWidth * scale

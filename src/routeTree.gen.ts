@@ -36,6 +36,7 @@ import { Route as EnConsultoriaDeIaElSalvadorRouteImport } from './routes/en/con
 import { Route as EnPrivacyRouteImport } from './routes/en/privacy'
 import { Route as EnRecapRouteImport } from './routes/en/recap'
 import { Route as EnTermsRouteImport } from './routes/en/terms'
+import { Route as EnWrappedRouteImport } from './routes/en/wrapped'
 import { Route as SiteEventsIndexRouteImport } from './routes/_site/events/index'
 import { Route as EnEventsIndexRouteImport } from './routes/en/events/index'
 
@@ -179,6 +180,11 @@ const EnTermsRoute = EnTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => EnRoute,
 } as any)
+const EnWrappedRoute = EnWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => EnRoute,
+} as any)
 const SiteEventsIndexRoute = SiteEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/recap': typeof EnRecapRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/wrapped': typeof EnWrappedRoute
   '/$locale/': typeof LocaleIndexRoute
   '/en/': typeof EnIndexRoute
   '/events/': typeof SiteEventsIndexRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/recap': typeof EnRecapRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/wrapped': typeof EnWrappedRoute
   '/$locale': typeof LocaleIndexRoute
   '/': typeof SiteIndexRoute
   '/en': typeof EnIndexRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/recap': typeof EnRecapRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/wrapped': typeof EnWrappedRoute
   '/$locale/': typeof LocaleIndexRoute
   '/_site/': typeof SiteIndexRoute
   '/en/': typeof EnIndexRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/recap'
     | '/en/terms'
+    | '/en/wrapped'
     | '/$locale/'
     | '/en/'
     | '/events/'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/recap'
     | '/en/terms'
+    | '/en/wrapped'
     | '/$locale'
     | '/'
     | '/en'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/recap'
     | '/en/terms'
+    | '/en/wrapped'
     | '/$locale/'
     | '/_site/'
     | '/en/'
@@ -570,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTermsRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/wrapped': {
+      id: '/en/wrapped'
+      path: '/wrapped'
+      fullPath: '/en/wrapped'
+      preLoaderRoute: typeof EnWrappedRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/_site/events/': {
       id: '/_site/events/'
       path: '/events'
@@ -642,6 +661,7 @@ interface EnRouteChildren {
   EnPrivacyRoute: typeof EnPrivacyRoute
   EnRecapRoute: typeof EnRecapRoute
   EnTermsRoute: typeof EnTermsRoute
+  EnWrappedRoute: typeof EnWrappedRoute
   EnIndexRoute: typeof EnIndexRoute
   EnEventsIndexRoute: typeof EnEventsIndexRoute
 }
@@ -656,6 +676,7 @@ const EnRouteChildren: EnRouteChildren = {
   EnPrivacyRoute: EnPrivacyRoute,
   EnRecapRoute: EnRecapRoute,
   EnTermsRoute: EnTermsRoute,
+  EnWrappedRoute: EnWrappedRoute,
   EnIndexRoute: EnIndexRoute,
   EnEventsIndexRoute: EnEventsIndexRoute,
 }

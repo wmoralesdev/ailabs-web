@@ -34,14 +34,14 @@ describe("performance guards", () => {
     expect(pkg.dependencies.three).toBeUndefined()
   })
 
-  it("keeps auth and the database scoped to /recap: no payment client", () => {
+  it("keeps auth and the database scoped to /recap and /wrapped: no payment client", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
     const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
-    // Clerk and Neon back the signed-in /recap only; the rest of the site
+    // Clerk and Neon back the signed-in /recap and /wrapped only; the rest of the site
     // persists nothing. No ORM, other driver or payment client may come back.
     expect(
       names.filter((name) => /prisma|^pg$|^postgres$|wompi/.test(name))
@@ -52,7 +52,7 @@ describe("performance guards", () => {
     expect(pkg.scripts.build).toBe("vite build")
     expect(pkg.scripts.postinstall).toBeUndefined()
     // ClerkProvider must stay out of the root document so public pages do
-    // not ship clerk-js; it wraps only the recap routes.
+    // not ship clerk-js; it wraps only the recap and wrapped routes.
     const root = readFileSync("src/routes/__root.tsx", "utf8")
     expect(root).not.toContain("ClerkProvider")
     expect(root).not.toContain("Toaster")
@@ -70,10 +70,12 @@ describe("performance guards", () => {
       .trim()
       .split("\n")
     expect(neonUsers).toEqual(["src/server/recap.ts"])
-    // /recap is behind a feature flag on both locales.
+    // /recap and /wrapped are behind a feature flag on both locales.
     for (const route of [
       "src/routes/_site/recap.tsx",
       "src/routes/en/recap.tsx",
+      "src/routes/_site/wrapped.tsx",
+      "src/routes/en/wrapped.tsx",
     ]) {
       expect(readFileSync(route, "utf8")).toContain("isRecapEnabled()")
     }

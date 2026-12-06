@@ -1,9 +1,16 @@
+import type { Locale, WrappedContent } from "@/content/types"
+
 /**
- * What one person's year looks like to the `/wrapped` stories. Everything
- * here can be computed from the `recap_*` tables `src/server/recap.ts`
- * already reads; until a concept is chosen the stories run on the fixture
- * below, so no community data is needed to review them.
+ * What one person's year looks like to the `/wrapped` stories, and the
+ * helpers that read it. `src/server/recap.ts` builds it from the `recap_*`
+ * tables with `buildWrapped`; everything else here is pure and runs in the
+ * browser. Other people are only ever counted.
  */
+
+/** The year `/wrapped` tells. */
+export const WRAPPED_YEAR = 2026
+
+/** One community event of the year. */
 export type WrappedDay = {
   /** ISO date, `yyyy-mm-dd`, in El Salvador time. */
   date: string
@@ -19,25 +26,198 @@ export type WrappedEvent = {
   name: string
   /** Everyone who checked in. */
   attendees: number
-  /** People this person shared a room with for the first time there. */
+  /** People this person shared a room with there for the first time ever. */
   met: number
 }
 
 export type WrappedData = {
-  /** First name only, as the stories greet people. */
+  /** First name only, as the stories greet people; empty when unknown. */
   name: string
   year: number
-  /** Events this person attended. */
+  /** Events this person attended in the year. */
   events: number
-  /** Distinct people who attended at least one of the same events. */
+  /** Distinct people who attended at least one of the same events that year. */
   people: number
-  /** Most events shared with one same person. */
-  closest: number
-  /** This person's events, in order; their `met` adds up to `people`. */
+  /** Share of the year's members with fewer events, 0 to 100. */
+  ahead: number
+  /** Rough value of the credits this person took home that year. */
+  credits: WrappedCredits
+  /** This person's events of the year, in order. */
   mine: WrappedEvent[]
-  /** Every community event day of the year, in order. */
+  /** Every community event of the year, in order. */
   days: WrappedDay[]
 }
+
+/* ---------- credits ---------- */
+
+/**
+ * Who a credit came from; Codex and OpenAI count as one, and the
+ * buildathon's kit (several tools at once) as its own.
+ */
+export type WrappedTool =
+  | "buildathon"
+  | "openai"
+  | "cursor"
+  | "devin"
+  | "elevenlabs"
+  | "grok"
+  | "notion"
+  | "v0"
+
+export type WrappedCredits = {
+  /** US dollars, rounded. */
+  total: number
+  /** Largest first. */
+  tools: Array<{ tool: WrappedTool; usd: number }>
+}
+
+/** One attendance or registration row of the year. */
+export type CreditRow = {
+  /** The event's name on Luma. */
+  event: string
+  attended: boolean
+  /** The codes this row claimed. */
+  codes: ReadonlyArray<{ p: string; c: number }>
+  /** Every pool with a claimed code at the event, from anyone. */
+  pools: ReadonlyArray<string>
+}
+
+/**
+ * What one person took home from an event, read from its name (the owner's
+ * figures). The buildathon's is everything given that day, from several
+ * tools, so it stands as a kit of its own.
+ */
+const BY_NAME: ReadonlyArray<{
+  pattern: RegExp
+  tool: WrappedTool
+  usd: number
+}> = [
+  { pattern: /buildathon/i, tool: "buildathon", usd: 550 },
+  { pattern: /prompt to production/i, tool: "v0", usd: 10 },
+  { pattern: /zero to agent/i, tool: "v0", usd: 30 },
+  { pattern: /cursor/i, tool: "cursor", usd: 20 },
+  { pattern: /devin/i, tool: "devin", usd: 20 },
+  { pattern: /eleven/i, tool: "elevenlabs", usd: 22 },
+  { pattern: /grok/i, tool: "grok", usd: 20 },
+  { pattern: /notion/i, tool: "notion", usd: 60 },
+]
+
+/** Codex and OpenAI events gave one code of each pool they handed out. */
+const OPENAI_NAME = /codex|openai|devday|astra/i
+const OPENAI_POOLS = new Set(["CODEX", "OPENAI"])
+const CODE_USD: Record<string, [WrappedTool, number]> = {
+  CODEX: ["openai", 50],
+  OPENAI: ["openai", 50],
+  CURSOR: ["cursor", 20],
+}
+
+/**
+ * Rough credit value of a person's year. Everyone in the room took the
+ * event's credits home: its name says which; Codex and OpenAI events are
+ * worth US$50 per pool they gave; an event whose name says nothing falls
+ * back to the pools recorded there. Registrations without a check-in
+ * count the codes they claimed.
+ */
+export function creditsOf(rows: ReadonlyArray<CreditRow>): WrappedCredits {
+  const sums = new Map<WrappedTool, number>()
+  const add = (tool: WrappedTool, usd: number) =>
+    sums.set(tool, (sums.get(tool) ?? 0) + usd)
+  for (const row of rows) {
+    if (!row.attended) {
+      for (const code of row.codes) {
+        const rate = CODE_USD[code.p] as [WrappedTool, number] | undefined
+        if (rate && code.c > 0) add(rate[0], rate[1] * code.c)
+      }
+      continue
+    }
+    const named = BY_NAME.find((r) => r.pattern.test(row.event))
+    if (named) {
+      add(named.tool, named.usd)
+      continue
+    }
+    const openai = row.pools.filter((pool) => OPENAI_POOLS.has(pool)).length
+    if (openai > 0 || OPENAI_NAME.test(row.event)) {
+      add("openai", 50 * Math.max(1, openai))
+    } else if (row.pools.includes("CURSOR")) {
+      add("cursor", 20)
+    }
+  }
+  const tools = [...sums.entries()]
+    .map(([tool, usd]) => ({ tool, usd: Math.round(usd) }))
+    .filter((t) => t.usd > 0)
+    .sort((x, y) => y.usd - x.usd)
+  return { total: tools.reduce((sum, t) => sum + t.usd, 0), tools }
+}
+
+/* ---------- from the tables ---------- */
+
+export type WrappedRows = {
+  name: string | null
+  year: number
+  /** Every dated event this person attended, any year, SV dates. */
+  mine: ReadonlyArray<{
+    id: string
+    name: string
+    attendees: number
+    date: string
+  }>
+  /** For each event, the people first met there (first shared event ever). */
+  firsts: ReadonlyArray<{ id: string; met: number }>
+  /** Distinct people in this person's rooms during the year. */
+  people: number
+  /** The community's events of the year with someone checked in. */
+  community: ReadonlyArray<{ id: string; date: string }>
+  /** Members of the year with fewer events than this person, and all of them. */
+  rank: { below: number; members: number }
+  /** This person's attendance rows of the year, with their codes. */
+  credits: ReadonlyArray<CreditRow>
+}
+
+/** Event names as Luma has them, minus emoji the import turned into "?". */
+export const cleanName = (name: string) =>
+  name
+    .replace(/\?{2,}/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+
+const byDate = <T extends { date: string }>(a: T, b: T) =>
+  a.date.localeCompare(b.date)
+
+/** The year's stories from what the tables return for one person. */
+export function buildWrapped(rows: WrappedRows): WrappedData {
+  const inYear = (date: string) => date.startsWith(`${rows.year}-`)
+  const met = new Map(rows.firsts.map((f) => [f.id, f.met]))
+  const mine = rows.mine.filter((e) => inYear(e.date)).sort(byDate)
+  const ids = new Set(mine.map((e) => e.id))
+  // An event of this person's always counts for the community too.
+  const listed = new Set(rows.community.map((e) => e.id))
+  const days = [
+    ...rows.community.filter((e) => inYear(e.date)),
+    ...mine.filter((e) => !listed.has(e.id)),
+  ]
+    .sort(byDate)
+    .map((e) => ({ date: e.date, mine: ids.has(e.id) }))
+  return {
+    name: (rows.name ?? "").trim().split(/\s+/)[0] ?? "",
+    year: rows.year,
+    events: mine.length,
+    people: rows.people,
+    ahead:
+      rows.rank.members > 0
+        ? Math.floor((rows.rank.below / rows.rank.members) * 100)
+        : 0,
+    credits: creditsOf(rows.credits),
+    mine: mine.map((e) => ({
+      date: e.date,
+      name: cleanName(e.name),
+      attendees: e.attendees,
+      met: met.get(e.id) ?? 0,
+    })),
+    days,
+  }
+}
+
+/* ---------- months ---------- */
 
 export type WrappedMonth = {
   /** 0 to 11. */
@@ -62,31 +242,11 @@ export function monthsOf(data: WrappedData): WrappedMonth[] {
 
 /** The month with the most of this person's events; the earliest on a tie. */
 export function busiestMonth(data: WrappedData): WrappedMonth | null {
-  const best = monthsOf(data).reduce<WrappedMonth | null>(
+  return monthsOf(data).reduce<WrappedMonth | null>(
     (top, m) => (m.mine > (top?.mine ?? 0) ? m : top),
     null
   )
-  return best
 }
-
-const monthName = new Intl.DateTimeFormat("es-SV", {
-  month: "long",
-  timeZone: "UTC",
-})
-const monthInitial = new Intl.DateTimeFormat("es-SV", {
-  month: "narrow",
-  timeZone: "UTC",
-})
-
-export const monthLabel = (month: number, year = 2026) =>
-  monthName.format(Date.UTC(year, month, 15))
-export const monthLetter = (month: number, year = 2026) =>
-  monthInitial.format(Date.UTC(year, month, 15)).toUpperCase()
-
-export const formatCount = (n: number) =>
-  new Intl.NumberFormat("es-SV").format(n)
-
-export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** The months' middle count of this person's events, rounded. */
 export function typicalMonth(data: WrappedData) {
@@ -96,9 +256,16 @@ export function typicalMonth(data: WrappedData) {
   return Math.round((counts[5] + counts[6]) / 2)
 }
 
-/** The events where this person met the most people, most first. */
-export const topRooms = (data: WrappedData, n = 5) =>
-  [...data.mine].sort((a, b) => b.met - a.met).slice(0, n)
+/* ---------- rooms ---------- */
+
+/** The events where this person met the most new people, most first. */
+export const topRooms = (data: WrappedData, n = 3) =>
+  [...data.mine]
+    .filter((e) => e.met > 0)
+    .sort((a, b) => b.met - a.met)
+    .slice(0, n)
+
+/* ---------- weekdays ---------- */
 
 const dayNumber = (date: string) =>
   Date.UTC(
@@ -107,26 +274,59 @@ const dayNumber = (date: string) =>
     Number(date.slice(8, 10))
   ) / 86_400_000
 
-/** 0 for Monday. */
-const weekday = (date: string) => (dayNumber(date) + 3) % 7
+/** 0 for Monday, 6 for Sunday. */
+export const weekdayOf = (date: string) => (dayNumber(date) + 3) % 7
 
-const WEEKDAYS = [
-  "lunes",
-  "martes",
-  "miércoles",
-  "jueves",
-  "viernes",
-  "sábado",
-  "domingo",
-]
+export type WrappedWeekday = {
+  /** 0 for Monday. */
+  day: number
+  community: number
+  mine: number
+}
+
+export function weekdaysOf(data: WrappedData): WrappedWeekday[] {
+  const days = Array.from({ length: 7 }, (_, day) => ({
+    day,
+    community: 0,
+    mine: 0,
+  }))
+  for (const d of data.days) {
+    const w = days[weekdayOf(d.date)]
+    w.community += 1
+    if (d.mine) w.mine += 1
+  }
+  return days
+}
+
+/** The weekday with the most of this person's events; the earliest on a tie. */
+export function favoriteDay(data: WrappedData): WrappedWeekday | null {
+  return weekdaysOf(data).reduce<WrappedWeekday | null>(
+    (top, d) => (d.mine > (top?.mine ?? 0) ? d : top),
+    null
+  )
+}
+
+/**
+ * A weekday worth a story: three events or more, and one day ahead of the
+ * rest with at least two of them.
+ */
+export function ownedDay(data: WrappedData): WrappedWeekday | null {
+  if (data.events < 3) return null
+  const sorted = weekdaysOf(data).sort((a, b) => b.mine - a.mine)
+  return sorted[0].mine >= 2 && sorted[0].mine > sorted[1].mine
+    ? sorted[0]
+    : null
+}
+
+/* ---------- streak ---------- */
 
 export type Streak = {
   /** Weeks in a row with at least one event. */
   weeks: number
   first: string
   last: string
-  /** The weekday every event of the streak fell on, if they all did. */
-  weekday: string | null
+  /** The weekday (0 for Monday) every event of the streak fell on, if they all did. */
+  weekday: number | null
 }
 
 /** The longest run of consecutive weeks with an event; the earliest on a tie. */
@@ -140,76 +340,114 @@ export function bestStreak(data: WrappedData): Streak | null {
     if (i - from > best.to - best.from) best = { from, to: i }
   }
   const run = data.mine.slice(best.from, best.to + 1)
-  const days = new Set(run.map((e) => weekday(e.date)))
+  const days = new Set(run.map((e) => weekdayOf(e.date)))
   const first = run[0].date
   const last = run[run.length - 1].date
   return {
     weeks: week(last) - week(first) + 1,
     first,
     last,
-    weekday: days.size === 1 ? WEEKDAYS[weekday(first)] : null,
+    weekday: days.size === 1 ? weekdayOf(first) : null,
   }
 }
 
-/** "8 al 29 de agosto", or "28 de julio al 4 de agosto". */
-export function spanLabel(first: string, last: string) {
-  const day = (date: string) => Number(date.slice(8, 10))
-  const month = (date: string) =>
-    monthLabel(Number(date.slice(5, 7)) - 1, Number(date.slice(0, 4)))
-  return month(first) === month(last)
-    ? `${day(first)} al ${day(last)} de ${month(last)}`
-    : `${day(first)} de ${month(first)} al ${day(last)} de ${month(last)}`
+/* ---------- words ---------- */
+
+const TAG: Record<Locale, string> = { es: "es-SV", en: "en-US" }
+
+/** Names and numbers in the visitor's language. */
+export function formats(locale: Locale) {
+  const tag = TAG[locale]
+  const utc = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(tag, { ...options, timeZone: "UTC" })
+  const month = utc({ month: "long" })
+  const monthShort = utc({ month: "short" })
+  const monthNarrow = utc({ month: "narrow" })
+  const weekday = utc({ weekday: "long" })
+  const weekdayShort = utc({ weekday: "short" })
+  const number = new Intl.NumberFormat(tag)
+  const inMonth = (m: number) => Date.UTC(2026, m, 15)
+  // 5 January 2026 was a Monday.
+  const onDay = (d: number) => Date.UTC(2026, 0, 5 + d)
+  const monthOf = (date: string) =>
+    month.format(inMonth(Number(date.slice(5, 7)) - 1))
+  const dayOf = (date: string) => Number(date.slice(8, 10))
+  return {
+    count: (n: number) => number.format(n),
+    month: (m: number) => month.format(inMonth(m)),
+    monthShort: (m: number) => monthShort.format(inMonth(m)).replace(".", ""),
+    monthLetter: (m: number) => monthNarrow.format(inMonth(m)).toUpperCase(),
+    weekday: (d: number) => weekday.format(onDay(d)),
+    weekdayShort: (d: number) => weekdayShort.format(onDay(d)).replace(".", ""),
+    /** "sábado 17 de octubre" or "Saturday, October 17". */
+    date: (date: string) => {
+      const day = weekday.format(onDay(weekdayOf(date)))
+      return locale === "en"
+        ? `${day}, ${monthOf(date)} ${dayOf(date)}`
+        : `${day} ${dayOf(date)} de ${monthOf(date)}`
+    },
+    /** "17 OCT", for tickets. */
+    stub: (date: string) =>
+      `${dayOf(date)} ${monthShort
+        .format(inMonth(Number(date.slice(5, 7)) - 1))
+        .replace(".", "")
+        .toUpperCase()}`,
+    /** "8 al 29 de agosto" or "August 8 to 29", across months too. */
+    span: (first: string, last: string) => {
+      const same = monthOf(first) === monthOf(last)
+      if (locale === "en") {
+        return same
+          ? `${monthOf(first)} ${dayOf(first)} to ${dayOf(last)}`
+          : `${monthOf(first)} ${dayOf(first)} to ${monthOf(last)} ${dayOf(last)}`
+      }
+      return same
+        ? `${dayOf(first)} al ${dayOf(last)} de ${monthOf(last)}`
+        : `${dayOf(first)} de ${monthOf(first)} al ${dayOf(last)} de ${monthOf(last)}`
+    },
+  }
 }
 
-/* A made-up member, for reviewing the stories without community data. */
-const MINE: WrappedEvent[] = (
-  [
-    ["01-29", "Cursor Meetup", 120, 22],
-    ["02-19", "Codex Lab", 45, 9],
-    ["03-14", "Hackatón de agentes", 160, 41],
-    ["05-16", "Build Day", 60, 14],
-    ["05-30", "ElevenLabs Lab", 38, 8],
-    ["07-11", "Desayuno ejecutivo", 30, 6],
-    ["08-08", "Notion Meetup", 85, 19],
-    ["08-15", "Masterclass de IA", 110, 27],
-    ["08-22", "Lab de agentes", 42, 10],
-    ["08-29", "Demo Day", 200, 48],
-    ["09-19", "Café y laptop", 25, 5],
-    ["10-17", "Codex Hackathon", 140, 52],
-    ["10-31", "Noche de demos", 70, 21],
-    ["11-21", "Cursor Meetup", 130, 30],
-  ] as const
-).map(([day, name, attendees, met]) => ({
-  date: `2026-${day}`,
-  name,
-  attendees,
-  met,
-}))
-const MINE_DATES = new Set(MINE.map((e) => e.date))
-const COMMUNITY = [
-  "01-15 01-29",
-  "02-07 02-19 02-26",
-  "03-05 03-14 03-21 03-28",
-  "04-09 04-18 04-25",
-  "05-07 05-16 05-23 05-30",
-  "06-06 06-18 06-27",
-  "07-04 07-11 07-18 07-25",
-  "08-01 08-08 08-15 08-22 08-29",
-  "09-05 09-19 09-26",
-  "10-03 10-10 10-17 10-24 10-31",
-  "11-07 11-14 11-21 11-28",
-  "12-05",
-]
-  .join(" ")
-  .split(" ")
-  .map((d) => `2026-${d}`)
+export type Formats = ReturnType<typeof formats>
 
-export const FIXTURE: WrappedData = {
-  name: "Sofía",
-  year: 2026,
-  events: MINE.length,
-  people: MINE.reduce((sum, e) => sum + e.met, 0),
-  closest: 9,
-  mine: MINE,
-  days: COMMUNITY.map((date) => ({ date, mine: MINE_DATES.has(date) })),
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Puts values into a content template's `{placeholders}`. */
+export function fill(
+  template: string,
+  values: Record<string, string | number>
+): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match
+  )
+}
+
+/**
+ * The year's figures with their labels, values as they are printed. One
+ * event has no favourite weekday worth a row.
+ */
+export function summaryFigures(
+  data: WrappedData,
+  copy: WrappedContent,
+  f: Formats
+): Array<{ value: string; label: string }> {
+  const month = busiestMonth(data)
+  const day = data.events > 1 ? favoriteDay(data) : null
+  return [
+    {
+      value: f.count(data.events),
+      label: data.events === 1 ? copy.summary.eventsOne : copy.summary.events,
+    },
+    {
+      value: data.people > 0 ? f.count(data.people) : "",
+      label: copy.summary.people,
+    },
+    {
+      value: month ? f.monthShort(month.month).toUpperCase() : "",
+      label: copy.summary.month,
+    },
+    {
+      value: day ? f.weekdayShort(day.day).toUpperCase() : "",
+      label: copy.summary.day,
+    },
+  ].filter((fig) => fig.value !== "")
 }

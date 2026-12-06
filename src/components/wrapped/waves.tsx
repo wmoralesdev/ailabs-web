@@ -23,6 +23,9 @@ export const PALETTE = {
   people: { stops: ["#3d27c9", "#a35cff", "#ffd9f6"], text: "#e2c6ff" },
   month: { stops: ["#1f2a8f", "#5a6bff", "#cfd9ff"], text: "#bcc8ff" },
   streak: { stops: ["#4a1fb0", "#c14dff", "#ffe3f3"], text: "#f0c8ff" },
+  day: { stops: ["#1d3a9e", "#4f8bff", "#d4ecff"], text: "#c4dcff" },
+  events: { stops: ["#3a1f9e", "#8a5cff", "#efe0ff"], text: "#d9c8ff" },
+  credits: { stops: ["#2c2a9a", "#6f7dff", "#e0f0ff"], text: "#c8d4ff" },
 } as const satisfies Record<string, Palette>
 
 export const NIGHT = "#09080e"

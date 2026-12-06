@@ -589,6 +589,152 @@ export type RecapContent = {
   play: string
 }
 
+/**
+ * `/wrapped`: the year in Wrapped-style stories. Brace placeholders are
+ * filled by `fill` in `src/components/wrapped/data.ts`.
+ */
+export type WrappedContent = {
+  /** {year} */
+  metaTitle: string
+  metaDescription: string
+  /** Story controls. {year} */
+  frame: string
+  /** {current} {total} */
+  storyOf: string
+  previous: string
+  next: string
+  pause: string
+  play: string
+  share: string
+  /** Text shared with the link. {year} */
+  shareText: string
+  shareImage: string
+  copied: string
+  saved: string
+  /** The screens before the stories: sign-in, loading and dead ends. */
+  gate: {
+    /** {year} */
+    eyebrow: string
+    /** {year} */
+    signedOutTitle: string
+    signedOutLead: string
+    signInCta: string
+    signedOutHint: string
+    loading: string
+    notFoundTitle: string
+    notFoundBody: string
+    otherEmailCta: string
+    noEventsTitle: string
+    /** {year} */
+    noEventsBody: string
+    eventsCta: string
+    closedBody: string
+    errorTitle: string
+    errorBody: string
+    retryCta: string
+  }
+  /** Weekdays in plural, Monday first, for "Los {days} son tuyos". */
+  days: readonly [string, string, string, string, string, string, string]
+  cover: {
+    /** {year} */
+    eyebrow: string
+    /** {name} {year} */
+    headline: string
+    /** {year} */
+    headlineAnon: string
+    lead: string
+  }
+  events: {
+    eyebrow: string
+    /** Under the printed count. {year} */
+    unit: string
+    /** First and last month with an event. {first} {last} */
+    line: string
+    /** Every event in one month. {month} */
+    lineSame: string
+    /** Share of members with fewer events. {pct} */
+    rank: string
+    /** For a single event, whose name is the headline. */
+    oneEyebrow: string
+    /** {date} */
+    oneLine: string
+  }
+  people: {
+    eyebrow: string
+    /** After the printed count; singular for one. */
+    line: string
+    lineOne: string
+    rooms: string
+    /** {n} */
+    met: string
+    metOne: string
+    /** For a single event. {event} */
+    single: string
+  }
+  credits: {
+    eyebrow: string
+    /** Under the printed amount. */
+    unit: string
+    note: string
+    /** The tools' names; Codex and OpenAI are one. */
+    tools: {
+      buildathon: string
+      openai: string
+      cursor: string
+      devin: string
+      elevenlabs: string
+      grok: string
+      notion: string
+      v0: string
+    }
+    chart: string
+  }
+  month: {
+    eyebrow: string
+    /** {month} */
+    headline: string
+    /** {n} {month} {typical} */
+    line: string
+    /** When the usual month had none. {n} {month} */
+    lineQuiet: string
+    chart: string
+    /** {month} {mine} {all} */
+    bar: string
+  }
+  day: {
+    eyebrow: string
+    /** {days} */
+    headline: string
+    /** {n} {events} {day} */
+    line: string
+    chart: string
+    /** {day} {mine} {all} */
+    spoke: string
+  }
+  streak: {
+    eyebrow: string
+    unit: string
+    /** Every week on the same weekday. {span} {day} */
+    line: string
+    /** {span} */
+    lineAny: string
+  }
+  /** The last story, which is also the image people share. */
+  summary: {
+    /** {year} */
+    title: string
+    events: string
+    eventsOne: string
+    people: string
+    month: string
+    day: string
+    /** Printed at the foot of the image. */
+    footer: string
+    /** {year} */
+    file: string
+  }
+}
+
 export type SiteContent = {
   locale: Locale
   meta: PageMeta
@@ -602,4 +748,5 @@ export type SiteContent = {
   community: CommunityContent
   brand: BrandContent
   recap: RecapContent
+  wrapped: WrappedContent
 }

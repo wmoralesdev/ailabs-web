@@ -1,34 +1,52 @@
 import { createFileRoute, notFound } from "@tanstack/react-router"
 
-import { FIXTURE } from "@/components/wrapped/data"
-import { WrappedStage } from "@/components/wrapped/player"
-import { STORIES } from "@/components/wrapped/stories"
+import { WRAPPED_YEAR, fill } from "@/components/wrapped/data"
+import { WrappedPage } from "@/components/wrapped/wrapped-page"
 import { isRecapEnabled } from "@/lib/recap-flag"
+import { buildPageMeta } from "@/lib/seo"
 
-type WrappedSearch = { ver?: string }
+type WrappedSearch = { ver?: string; demo?: string }
 
 /**
- * `/wrapped`: the community year as Wrapped-style stories. While the look is
- * under review it runs only in `vite dev`, on a made-up member, so no
- * community data is involved. `?ver=` opens a story by id.
+ * `/wrapped`: the signed-in member's year as Wrapped-style stories. Behind
+ * the recap flag like `/recap`; `?ver=` opens a story by id and, in
+ * `vite dev`, `?demo=` picks who to preview.
  */
 export const Route = createFileRoute("/_site/wrapped")({
   validateSearch: (search: Record<string, unknown>): WrappedSearch => ({
     ver: typeof search.ver === "string" ? search.ver : undefined,
+    demo: typeof search.demo === "string" ? search.demo : undefined,
   }),
   beforeLoad: () => {
-    if (!import.meta.env.DEV || !isRecapEnabled()) throw notFound()
+    // Hidden until the owner turns on VITE_RECAP_ENABLED.
+    if (!isRecapEnabled()) throw notFound()
   },
-  head: () => ({
-    meta: [
-      { title: "Tu 2026 en Ai Labs" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
-  component: WrappedPage,
+  loader: ({ context }) => context,
+  head: ({ loaderData }) => {
+    if (!loaderData) {
+      return { meta: [{ name: "robots", content: "noindex, nofollow" }] }
+    }
+    const { locale, content } = loaderData
+    return buildPageMeta({
+      locale,
+      path: "/wrapped",
+      title: fill(content.wrapped.metaTitle, { year: WRAPPED_YEAR }),
+      description: content.wrapped.metaDescription,
+      noindex: true,
+    })
+  },
+  component: WrappedRoute,
 })
 
-function WrappedPage() {
-  const { ver } = Route.useSearch()
-  return <WrappedStage stories={STORIES} data={FIXTURE} focus={ver} />
+function WrappedRoute() {
+  const { locale, content } = Route.useRouteContext()
+  const { ver, demo } = Route.useSearch()
+  return (
+    <WrappedPage
+      locale={locale}
+      copy={content.wrapped}
+      focus={ver}
+      demo={demo}
+    />
+  )
 }

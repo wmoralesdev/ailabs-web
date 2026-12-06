@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import type { ComponentType } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import type { ComponentType, ReactNode } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   PauseIcon,
@@ -8,12 +8,25 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons"
 
-import { useReducedMotion } from "./canvas"
-import { wrappedCopy as copy } from "./copy"
-import type { WrappedData } from "./data"
+import type { Locale, WrappedContent } from "@/content/types"
 
-export type StoryProps = { data: WrappedData }
-export type Story = { id: string; Component: ComponentType<StoryProps> }
+import { useReducedMotion } from "./canvas"
+import { fill, formats } from "./data"
+import type { Formats, WrappedData } from "./data"
+
+export type StoryProps = {
+  data: WrappedData
+  copy: WrappedContent
+  f: Formats
+}
+export type Story = {
+  id: string
+  Component: ComponentType<StoryProps>
+  /** Whether this person's year has enough for the story; shown if absent. */
+  when?: (data: WrappedData) => boolean
+  /** The story as an image to share, instead of the link. */
+  image?: (props: StoryProps) => Promise<Blob>
+}
 
 /** How long a story stays before the next one opens. */
 const STORY_MS = 8000
@@ -21,37 +34,88 @@ const STORY_MS = 8000
 const HOLD_MS = 220
 
 /**
- * The `/wrapped` stage: a 9:16 frame (full screen on phones, centred on
- * wider screens) that plays the stories with Wrapped-style controls. Tap
- * the right side for the next story and the left for the previous one,
- * hold to pause, or use the arrow keys and space. Under reduced motion
- * nothing advances on its own. `focus` opens a story by id.
+ * The 9:16 frame the stories and the screens before them share: full
+ * screen on phones, a centred card on wider screens.
+ */
+export function StoryFrame({
+  label,
+  carousel = false,
+  children,
+}: {
+  label: string
+  carousel?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-[#050409]">
+      <section
+        data-wrapped-frame
+        aria-roledescription={carousel ? "carrusel" : undefined}
+        aria-label={label}
+        className="[container-type:size] relative h-dvh w-screen touch-manipulation overflow-hidden bg-black select-none min-[600px]:aspect-[9/16] min-[600px]:h-[min(100dvh-48px,880px)] min-[600px]:w-auto min-[600px]:rounded-[32px] min-[600px]:shadow-[0_30px_120px_-20px_rgb(0_0_0/0.7)]"
+      >
+        {children}
+      </section>
+    </div>
+  )
+}
+
+/** The lockup in the frame's top corner, as every story shows it. */
+export function FrameLockup() {
+  return (
+    <img
+      src="/brand/ailabs-light.svg"
+      alt="Ai Labs"
+      className="h-[5.4cqw] max-h-6 w-auto"
+    />
+  )
+}
+
+/**
+ * The `/wrapped` stage: plays the stories this person's year has enough
+ * for, with Wrapped-style controls. Tap the right side for the next story
+ * and the left for the previous one, hold to pause, or use the arrow keys
+ * and space. Under reduced motion nothing advances on its own. `focus`
+ * opens a story by id.
  */
 export function WrappedStage({
   stories,
   data,
+  copy,
+  locale,
   focus,
 }: {
   stories: ReadonlyArray<Story>
   data: WrappedData
+  copy: WrappedContent
+  locale: Locale
   focus?: string
 }) {
+  const shown = useMemo(
+    () => stories.filter((s) => s.when?.(data) ?? true),
+    [stories, data]
+  )
+  const props = useMemo(
+    () => ({ data, copy, f: formats(locale) }),
+    [data, copy, locale]
+  )
   return (
-    <div className="fixed inset-0 grid place-items-center bg-[#050409]">
-      <Player stories={stories} data={data} focus={focus} />
-    </div>
+    <StoryFrame label={fill(copy.frame, { year: data.year })} carousel>
+      <Player stories={shown} props={props} focus={focus} />
+    </StoryFrame>
   )
 }
 
 function Player({
   stories,
-  data,
+  props,
   focus,
 }: {
   stories: ReadonlyArray<Story>
-  data: WrappedData
+  props: StoryProps
   focus?: string
 }) {
+  const { copy, data } = props
   const reduced = useReducedMotion()
   const last = stories.length - 1
   const [index, setIndex] = useState(() =>
@@ -61,7 +125,7 @@ function Player({
     )
   )
   const [paused, setPaused] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [done, setDone] = useState<"copied" | "saved" | null>(null)
   const pausedRef = useRef(paused)
   pausedRef.current = paused
   const holding = useRef(false)
@@ -77,9 +141,9 @@ function Player({
 
   // One clock per story: it fills the bar and opens the next story.
   useEffect(() => {
-    const fill = fillRef.current
+    const bar = fillRef.current
     if (reduced) {
-      if (fill) fill.style.transform = "scaleX(1)"
+      if (bar) bar.style.transform = "scaleX(1)"
       return
     }
     let raf = 0
@@ -92,7 +156,7 @@ function Player({
         elapsed += dt
       }
       const k = Math.min(1, elapsed / STORY_MS)
-      if (fill) fill.style.transform = `scaleX(${k})`
+      if (bar) bar.style.transform = `scaleX(${k})`
       if (k >= 1) {
         if (index < last) setIndex(index + 1)
         return
@@ -117,6 +181,23 @@ function Player({
     return () => window.removeEventListener("keydown", onKey)
   }, [go])
 
+  // A story shared as an image renders it as soon as it opens, so the
+  // share sheet opens on the tap itself (some browsers allow nothing else).
+  const [image, setImage] = useState<{ id: string; blob: Blob } | null>(null)
+  useEffect(() => {
+    if (!story.image) return
+    let alive = true
+    story.image(props).then(
+      (blob) => {
+        if (alive) setImage({ id: story.id, blob })
+      },
+      () => undefined
+    )
+    return () => {
+      alive = false
+    }
+  }, [story, props])
+
   const press = () => {
     held.current = false
     window.clearTimeout(holdTimer.current)
@@ -137,11 +218,45 @@ function Player({
     go(delta)
   }
 
-  const share = async () => {
-    const url = window.location.href
+  const flash = (what: "copied" | "saved") => {
+    setDone(what)
+    window.setTimeout(() => setDone(null), 1800)
+  }
+
+  const shareImage = async (render: NonNullable<Story["image"]>) => {
+    const blob =
+      image?.id === story.id
+        ? image.blob
+        : await render(props).catch(() => null)
+    if (!blob) return
+    const name = fill(copy.summary.file, { year: data.year })
+    const file = new File([blob], name, { type: "image/png" })
+    if (
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({ files: [file] })
+      } catch {
+        // Closing the share sheet is not an error worth showing.
+      }
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = name
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    flash("saved")
+  }
+
+  const shareLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}`
+    const text = fill(copy.shareText, { year: data.year })
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: copy.title, url })
+        await navigator.share({ title: text, text, url })
       } catch {
         // Closing the share sheet is not an error worth showing.
       }
@@ -149,30 +264,30 @@ function Player({
     }
     try {
       await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      flash("copied")
     } catch {
       // No clipboard access: nothing to confirm.
     }
   }
 
+  const share = () =>
+    story.image ? void shareImage(story.image) : void shareLink()
+
   const Current = story.Component
 
   return (
-    <section
-      data-wrapped-frame
-      aria-roledescription="carrusel"
-      aria-label={copy.frame}
-      className="[container-type:size] relative h-dvh w-screen touch-manipulation overflow-hidden bg-black select-none min-[600px]:aspect-[9/16] min-[600px]:h-[min(100dvh-48px,880px)] min-[600px]:w-auto min-[600px]:rounded-[32px] min-[600px]:shadow-[0_30px_120px_-20px_rgb(0_0_0/0.7)]"
-    >
+    <>
       <div
         key={story.id}
         role="group"
         aria-roledescription="historia"
-        aria-label={copy.story(index + 1, stories.length)}
+        aria-label={fill(copy.storyOf, {
+          current: index + 1,
+          total: stories.length,
+        })}
         className="absolute inset-0"
       >
-        <Current data={data} />
+        <Current {...props} />
       </div>
 
       {/* A soft shade under the controls keeps them legible over bright waves. */}
@@ -184,7 +299,7 @@ function Player({
       {/* Tap zones: the left third goes back, the rest goes on. */}
       <button
         type="button"
-        aria-label={copy.prev}
+        aria-label={copy.previous}
         disabled={index === 0}
         onPointerDown={press}
         onPointerUp={release}
@@ -196,12 +311,13 @@ function Player({
       <button
         type="button"
         aria-label={copy.next}
+        disabled={index === last}
         onPointerDown={press}
         onPointerUp={release}
         onPointerLeave={release}
         onPointerCancel={release}
         onClick={() => turn(1)}
-        className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-e-resize outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset"
+        className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-e-resize outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset disabled:cursor-default"
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-[5cqw] pt-[3.2cqw] text-white">
@@ -220,11 +336,7 @@ function Player({
           ))}
         </div>
         <div className="mt-[3.4cqw] flex items-center justify-between gap-3">
-          <img
-            src="/brand/ailabs-light.svg"
-            alt="Ai Labs"
-            className="h-[5.4cqw] max-h-6 w-auto"
-          />
+          <FrameLockup />
           <div className="pointer-events-auto relative flex items-center gap-2">
             <button
               type="button"
@@ -246,17 +358,25 @@ function Player({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-[5cqw] pb-[5cqw]">
         <button
           type="button"
-          onClick={() => void share()}
+          onClick={share}
           className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#16131f] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.98]"
         >
           <HugeiconsIcon
-            icon={copied ? Tick02Icon : Share01Icon}
+            icon={done ? Tick02Icon : Share01Icon}
             size={18}
             strokeWidth={2}
           />
-          <span aria-live="polite">{copied ? copy.copied : copy.share}</span>
+          <span aria-live="polite">
+            {done === "copied"
+              ? copy.copied
+              : done === "saved"
+                ? copy.saved
+                : story.image
+                  ? copy.shareImage
+                  : copy.share}
+          </span>
         </button>
       </div>
-    </section>
+    </>
   )
 }
