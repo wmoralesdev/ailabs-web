@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import type { RefObject } from "react"
 
 import { clamp, dot, hash, paths, ramp, smooth, useCanvasLoop } from "./canvas"
@@ -250,8 +250,19 @@ export function PrintStage({
   calm?: boolean
 }) {
   const colors = useRamp(palette)
-  // The sampled dots, kept between frames until the frame resizes.
+  // The sampled dots, kept between frames until the frame resizes or the
+  // web fonts arrive (slots move and numbers change face).
   const cache = useRef<{ size: number; dots: Dot[] } | null>(null)
+  useEffect(() => {
+    if (!("fonts" in document)) return
+    let alive = true
+    void document.fonts.ready.then(() => {
+      if (alive) cache.current = null
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
   const ref = useCanvasLoop((frame) => {
     const { ctx, w, h, size } = frame
     ctx.fillStyle = NIGHT

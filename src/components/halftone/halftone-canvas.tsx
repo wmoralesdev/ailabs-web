@@ -790,6 +790,33 @@ function HalftoneCanvas({
     if (motion.settle < 1) storyIo.observe(slot)
     const ro = new ResizeObserver(resize)
     ro.observe(wrap)
+    // A slot can move after the first layout without the canvas resizing:
+    // web fonts arrive, or the copy around it changes. Sample it again then.
+    let slotCheck = 0
+    const followSlot = () => {
+      cancelAnimationFrame(slotCheck)
+      slotCheck = requestAnimationFrame(() => {
+        const el = surface.querySelector("[data-halftone-slot]")
+        if (!el) return
+        const box = el.getBoundingClientRect()
+        const own = canvas.getBoundingClientRect()
+        const moved =
+          Math.abs(box.left - own.left - mark.x) > 0.5 ||
+          Math.abs(box.top - own.top - mark.y) > 0.5 ||
+          Math.abs(box.width - mark.width) > 0.5 ||
+          Math.abs(box.height - mark.height) > 0.5
+        if (moved) resize()
+      })
+    }
+    const mo = new MutationObserver(followSlot)
+    if (surface.querySelector("[data-halftone-slot]")) {
+      mo.observe(surface, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+      if ("fonts" in document) void document.fonts.ready.then(followSlot)
+    }
     const offTheme = onThemeChange(() => {
       readColors()
       draw()
@@ -804,6 +831,8 @@ function HalftoneCanvas({
       storyIo.disconnect()
       io.disconnect()
       ro.disconnect()
+      mo.disconnect()
+      cancelAnimationFrame(slotCheck)
       offTheme()
       surface.removeEventListener("pointermove", onMove)
       surface.removeEventListener("pointerleave", onLeave)
