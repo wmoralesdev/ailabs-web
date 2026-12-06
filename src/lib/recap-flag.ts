@@ -1,6 +1,6 @@
 /**
- * Feature flag for `/recap`. Off unless `VITE_RECAP_ENABLED` is "true" at
- * build time: while it is off both recap routes answer 404 and the server
+ * Feature flag for `/wrapped`. Off unless `VITE_RECAP_ENABLED` is "true" at
+ * build time: while it is off both routes answer 404 and the server
  * functions return nothing. Vite inlines the value, so the client and the
  * server agree without a request.
  */

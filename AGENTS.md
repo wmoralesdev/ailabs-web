@@ -168,44 +168,33 @@ attendee emails, or any metric the owner has not confirmed.
 - `/terms` and `/privacy` still describe the retired member profiles and
   must be rewritten; the footer hides them while `legal.status` is a draft.
 - Retired routes 301 in `src/lib/search-aliases.ts`: `/aperture*`, `/me`, `/u/*`, `/campus-leader` and the old event microsites
-  go to `/events`; `/redeem`, `/sign-in`, `/sign-up` go to `/`. Do not
-  rebuild them.
-- `/recap` (`/en/recap`) and `/wrapped` (`/en/wrapped`) are the community
-  recaps and the only authenticated pages, hidden behind the
+  go to `/events`; `/redeem`, `/sign-in`, `/sign-up` go to `/`; `/recap`
+  goes to `/wrapped`. Do not rebuild them.
+- `/wrapped` (`/en/wrapped`) is the community's year in Wrapped-style
+  stories and the only authenticated page, hidden behind the
   `VITE_RECAP_ENABLED` build flag (`src/lib/recap-flag.ts`): unless it is
-  "true" all four routes 404. Clerk signs the member in with the email
-  they used on Luma;
+  "true" both routes 404. The first recap, `/recap`, is retired and 301s
+  here. Clerk signs the member in with the email they used on Luma;
   `src/server/recap.ts` looks it up in the `recap_*` tables in Neon
   (`DATABASE_URL`) and returns only that person's figures. The routes
   render chromeless inside `SiteLayout`, stay `noindex`, and are 9:16 (full
   screen on phones, a centred frame on desktop).
-  - `/recap` (Spanish) is "Tu recorrido", an infinite-zoom story drawn on a
-    2D canvas: `public/recap-viaje/deck.html`, framed by
-    `src/components/recap/recap-journey.tsx`. The frame shows the sign-in
-    screens and asks the page to sign in; the page fetches the journey
-    (`getMyJourney`) and hands it to a second frame through
-    `window.__recapData`. Stops without data for that person are skipped.
-    It ends in a summary and a video the person can share. Its credit
-    dollars still use the rough per-pool rates in `POOL_USD`; `/wrapped`
-    has the confirmed ones.
-  - `/en/recap` still runs the earlier story deck
-    (`src/components/recap/recap-experience.tsx`) until it is ported.
-  - `/wrapped` is the 2026 year as Wrapped-style stories
-    (`src/components/wrapped`). `getMyWrapped` reads one person's year in
-    one read-only transaction and `buildWrapped` (`data.ts`) shapes it;
-    `wrapped-page.tsx` puts `ClerkProvider` around the sign-in gate and the
-    player. The stories are cover, events, people, credits, busiest month,
-    weekday, streak and summary; after the cover each one shows only when
-    that year has enough for it (`STORIES` in `stories.tsx`). The look is
-    its own: night, crossing waves at the top and the foot, Unbounded
-    (imported only here) over the site's Plus Jakarta Sans, short playful
-    lines with at most two emoji, and every number and shape
-    printed as halftone on the hero's 8px grid (`print.tsx`). The summary
-    shares as a 1080 by 1920 PNG (`share-image.ts`) that leaves the money
-    out. In `vite dev`, `?demo=fixture`, `?demo=uno` or `?demo=db` plays a
-    made-up member, a one-event member or the preview member, and
-    `?ver=<id>` opens one story.
-  - Credits on `/wrapped` are the owner's per-person figures for 2026, read
+  - The stories live in `src/components/wrapped`. `getMyWrapped` reads one
+    person's 2026 in one read-only transaction and `buildWrapped`
+    (`data.ts`) shapes it; `wrapped-page.tsx` puts `ClerkProvider` around
+    the sign-in gate and the player. The stories are cover, events,
+    people, credits, busiest month, weekday, streak and summary; after the
+    cover each one shows only when that year has enough for it (`STORIES`
+    in `stories.tsx`). The look is its own: night, crossing waves at the
+    top and the foot, Unbounded (imported only here) over the site's Plus
+    Jakarta Sans, short playful lines with at most two emoji, and every
+    number and shape printed as halftone on the hero's 8px grid
+    (`print.tsx`). The summary shares as a 1080 by 1920 PNG
+    (`share-image.ts`) that leaves the money out. In `vite dev`,
+    `?demo=fixture`, `?demo=uno` or `?demo=db` plays a made-up member, a
+    one-event member or the preview member, and `?ver=<id>` opens one
+    story.
+  - Credits are the owner's per-person figures for 2026, read
     from each event's name (`creditsOf`): Cursor and Devin US$20 an event,
     Codex and OpenAI US$50 each and counted as one tool (Astra Commons gave
     both), ElevenLabs 22, Grok 20, Notion 60, v0 10 for Prompt to
@@ -226,28 +215,27 @@ attendee emails, or any metric the owner has not confirmed.
   (`COUNT_ONLY_EVENTS`) add to community totals, never to a person's
   recap; virtual ambassador AMAs stay out. Without
   `VITE_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` the middleware stays off
-  and `/recap` and `/wrapped` show a neutral notice (in `vite dev` they
-  play the most active member's figures); the rest of the site never needs
+  and `/wrapped` shows a neutral notice (in `vite dev` it plays the most
+  active member's figures); the rest of the site never needs
   env vars.
 - The site persists nothing else: no payments, no analytics. Neon is read
-  only by `/recap` and `/wrapped`, which write nothing. Keep it that
+  only by `/wrapped`, which writes nothing. Keep it that
   way unless the owner decides otherwise.
 
 ## Stack
 
 - React 19 and strict TypeScript, TanStack Start and TanStack Router on
   Vite, Tailwind CSS v4 with shadcn/Base UI primitives, Vitest and Testing
-  Library, pnpm. The build needs no environment variables; `/recap` and
-  `/wrapped` need `VITE_RECAP_ENABLED=true`, the two Clerk keys and
-  `DATABASE_URL`.
+  Library, pnpm. The build needs no environment variables; `/wrapped` needs
+  `VITE_RECAP_ENABLED=true`, the two Clerk keys and `DATABASE_URL`.
 
 Performance invariants for public pages (guarded by
 `src/lib/performance-guards.test.ts`):
 
 - The root `beforeLoad` resolves the locale from the pathname with
   `createIsomorphicFn`, so client navigation never waits on a server
-  function. Clerk and the Neon driver stay scoped to `/recap` and
-  `/wrapped`: `ClerkProvider` wraps only those routes, never `__root__`, so
+  function. Clerk and the Neon driver stay scoped to `/wrapped`:
+  `ClerkProvider` wraps only its routes, never `__root__`, so
   public pages ship no auth client.
 - No WebGL: live halftone is 2D canvas (`HalftoneCanvas`, `HalftoneLens`,
   `PrintCell`) that only draws on screen, while ink or the hero's story
@@ -271,8 +259,6 @@ Performance invariants for public pages (guarded by
 - `src/components/halftone` — `HalftoneCanvas`, `HalftoneLens`,
   `HalftoneIcon`, `HalftoneLogo` and the GSAP `Reveal`
 - `src/components/ui` — shared shadcn/Base UI primitives; reuse before adding
-- `src/components/recap` — the `/recap` frame (`recap-journey.tsx`) and the
-  `/en/recap` deck; `public/recap-viaje` — the zoom story itself
 - `src/components/wrapped` — the `/wrapped` stories, the halftone press,
   the player, the sign-in gate and the share image
 - `src/server` — server functions; `recap.ts` reads the `recap_*` tables

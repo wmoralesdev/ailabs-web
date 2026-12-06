@@ -9,7 +9,7 @@ type WrappedSearch = { ver?: string; demo?: string }
 
 /**
  * `/en/wrapped`: the signed-in member's year as Wrapped-style stories. Behind
- * the recap flag like `/recap`; `?ver=` opens a story by id and, in
+ * the recap flag; `?ver=` opens a story by id and, in
  * `vite dev`, `?demo=` picks who to preview.
  */
 export const Route = createFileRoute("/en/wrapped")({

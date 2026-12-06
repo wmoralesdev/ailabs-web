@@ -14,9 +14,9 @@ const mainClassName = "relative z-10 flex flex-1 flex-col bg-background"
 
 function SiteLayout() {
   const { locale, content } = useLocaleContext()
-  // /recap and /wrapped are immersive stories: no header or footer chrome.
+  // /wrapped is immersive stories: no header or footer chrome.
   const chromeless = useRouterState({
-    select: (state) => /\/(recap|wrapped)$/.test(state.location.pathname),
+    select: (state) => /\/wrapped$/.test(state.location.pathname),
   })
 
   if (chromeless) {
