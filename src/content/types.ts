@@ -521,14 +521,20 @@ export type WrappedContent = {
   storyOf: string
   previous: string
   next: string
-  pause: string
-  play: string
-  share: string
-  /** Text shared with the link. {year} */
-  shareText: string
-  shareImage: string
-  copied: string
+  /** The beat under the stories: the button's label while off, and while on. */
+  soundOn: string
+  soundOff: string
+  /** The button that saves the story as an image. */
+  download: string
   saved: string
+  /** The image's file name. {year} {n} (the story's place) */
+  file: string
+  /** Sharing the page: the post's text ({year}), the buttons and the copy. */
+  shareText: string
+  shareX: string
+  shareLinkedIn: string
+  copyLink: string
+  copied: string
   /** The screens before the stories: the intro, loading and dead ends. */
   gate: {
     /** {year} */
@@ -701,8 +707,6 @@ export type WrappedContent = {
     day: string
     /** Printed at the foot of the image. */
     footer: string
-    /** {year} */
-    file: string
   }
 }
 

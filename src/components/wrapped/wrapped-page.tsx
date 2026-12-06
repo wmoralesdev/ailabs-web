@@ -6,9 +6,11 @@ import type { Locale, WrappedContent } from "@/content/types"
 import { getMyWrapped, getWrappedPreview } from "@/server/recap"
 import type { WrappedResult } from "@/server/recap"
 
+import { preloadBeat, unlockBeat } from "./beat"
 import { FIXTURE, FIXTURE_ONE } from "./fixture"
 import { WrappedGate, WrappedIntro } from "./gate"
 import type { GateKind } from "./gate"
+import { useStoryImages } from "./images"
 import { WrappedStage } from "./player"
 import { STORIES } from "./stories"
 
@@ -84,10 +86,20 @@ function WrappedSignedIn({ locale, copy, focus, sso }: PageProps) {
       .catch(() => window.location.replace(to))
   }, [sso, isLoaded, clerk])
 
-  // The year loads behind the intro, so "Continue" opens it at once.
+  // The year loads behind the intro, so "Continue" opens it at once, and
+  // its images render right after, so every download is a tap.
+  const images = useStoryImages(
+    STORIES,
+    result !== null && result !== "error" && result.status === "ok"
+      ? result.data
+      : null,
+    copy,
+    locale
+  )
   useEffect(() => {
     if (!isLoaded || !isSignedIn || sso) return
     let alive = true
+    preloadBeat()
     getMyWrapped().then(
       (r) => {
         if (alive) setResult(r)
@@ -136,7 +148,10 @@ function WrappedSignedIn({ locale, copy, focus, sso }: PageProps) {
             signUpForceRedirectUrl: back(),
           })
         }
-        onContinue={() => setStarted(true)}
+        onContinue={() => {
+          unlockBeat()
+          setStarted(true)
+        }}
         onSwitch={signOut}
       />
     )
@@ -164,6 +179,7 @@ function WrappedSignedIn({ locale, copy, focus, sso }: PageProps) {
       copy={copy}
       locale={locale}
       focus={focus}
+      images={images}
     />
   )
 }
@@ -192,7 +208,9 @@ function WrappedDemo({ locale, copy, focus, demo }: PageProps) {
   const [result, setResult] = useState<WrappedResult | null>(null)
 
   useEffect(() => {
-    if (fixed || gate || demo === "fuera") return
+    if (gate || demo === "fuera") return
+    preloadBeat()
+    if (fixed) return
     let alive = true
     getWrappedPreview().then(
       (r) => {
@@ -207,6 +225,11 @@ function WrappedDemo({ locale, copy, focus, demo }: PageProps) {
     }
   }, [fixed, gate, demo])
 
+  // Without a database the preview falls back to the made-up regular.
+  const data =
+    fixed ?? (result ? (result.status === "ok" ? result.data : FIXTURE) : null)
+  const images = useStoryImages(STORIES, data, copy, locale)
+
   if (gate) return <WrappedGate kind={gate} copy={copy} locale={locale} />
   if (demo === "fuera" || !started) {
     return (
@@ -218,14 +241,14 @@ function WrappedDemo({ locale, copy, focus, demo }: PageProps) {
             ? { kind: "out" }
             : { kind: "in", email: "sofia@ejemplo.com" }
         }
-        onContinue={() => setStarted(true)}
+        onContinue={() => {
+          unlockBeat()
+          setStarted(true)
+        }}
         onSwitch={() => setStarted(false)}
       />
     )
   }
-  // Without a database the preview falls back to the made-up regular.
-  const data =
-    fixed ?? (result ? (result.status === "ok" ? result.data : FIXTURE) : null)
   if (!data) return <WrappedGate kind="loading" copy={copy} locale={locale} />
   return (
     <WrappedStage
@@ -234,6 +257,7 @@ function WrappedDemo({ locale, copy, focus, demo }: PageProps) {
       copy={copy}
       locale={locale}
       focus={focus}
+      images={images}
     />
   )
 }

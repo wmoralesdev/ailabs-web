@@ -5,36 +5,49 @@ import {
   bestStreak,
   busiestMonth,
   capitalize,
+  coverHeadline,
+  eventsLine,
   fill,
   hasMonth,
   hasStreak,
   hasTwin,
   identityOf,
+  monthLines,
   monthsOf,
   ownedDay,
+  streakLine,
   summaryFigures,
   topRooms,
-  typicalMonth,
   weekdaysOf,
 } from "./data"
 import type { Formats, WrappedEvent } from "./data"
 import { useEntrance, Words } from "./motion"
 import type { Story, StoryProps } from "./player"
-import { PrintStage, paintText, pill } from "./print"
+import { PrintStage, paintText } from "./print"
 import type { Print } from "./print"
-import { renderSummary } from "./share-image"
 import {
   dayAngle,
+  monthBars,
   paintFlame,
   paintRule,
   paintTear,
   punchedTicket,
   roomDots,
   ruleDelay,
-  ticket,
+  stubTicket,
   weekWheel,
   yearDots,
 } from "./shapes"
+import {
+  coverStill,
+  dayStill,
+  eventsStill,
+  monthStill,
+  peopleStill,
+  streakStill,
+  summaryStill,
+  twinStill,
+} from "./story-stills"
 import { MarkStage, Sheet, accent, display } from "./sheet"
 import { PALETTE } from "./waves"
 import type { Palette } from "./waves"
@@ -87,9 +100,7 @@ function Cover({ data, copy }: StoryProps) {
   const scope = useRef<HTMLDivElement>(null)
   useEntrance(scope)
   const year = data.year
-  const headline = data.name
-    ? fill(copy.cover.headline, { name: data.name, year })
-    : fill(copy.cover.headlineAnon, { year })
+  const headline = coverHeadline(data, copy)
   return (
     <Sheet
       palette={PALETTE.cover}
@@ -145,17 +156,7 @@ function Events({ data, copy, f }: StoryProps) {
       return [
         {
           slot: hand,
-          paint: (g, w, h) => {
-            ticket(g, w, h, { tone: 0.85 })
-            // The date, torn out of the ticket's body.
-            g.save()
-            g.globalCompositeOperation = "destination-out"
-            const bw = w * 0.72 * 0.84
-            const bh = h * 0.5
-            g.translate((w * 0.72 - bw) / 2, (h - bh) / 2)
-            paintText(f.stub(only.date))(g, bw, bh)
-            g.restore()
-          },
+          paint: stubTicket(f.stub(only.date)),
           motion: "settle",
           soft: 0.45,
           delay: () => 0.4,
@@ -205,18 +206,6 @@ function Events({ data, copy, f }: StoryProps) {
     )
   }
 
-  const first = Number(data.mine[0].date.slice(5, 7)) - 1
-  const last = Number(data.mine[data.mine.length - 1].date.slice(5, 7)) - 1
-  const span =
-    first === last
-      ? fill(copy.events.lineSame, { month: f.month(first) })
-      : capitalize(
-          fill(copy.events.line, { first: f.month(first), last: f.month(last) })
-        )
-  const rank =
-    data.events >= 3 && data.ahead >= 50
-      ? ` ${fill(copy.events.rank, { pct: data.ahead })}`
-      : ""
   return (
     <Sheet
       palette={p}
@@ -242,8 +231,7 @@ function Events({ data, copy, f }: StoryProps) {
           className="mt-[8cqw] h-[38cqw] w-full"
         />
         <p data-enter className={`mt-[6cqw] ${lineClass}`}>
-          {span}
-          {rank}
+          {eventsLine(data, copy, f)}
         </p>
       </div>
     </Sheet>
@@ -619,58 +607,27 @@ function Month({ data, copy, f }: StoryProps) {
   const months = useMemo(() => monthsOf(data), [data])
   const best = busiestMonth(data)
   const prints = useMemo<Print[]>(() => {
-    const top = Math.max(1, ...months.map((m) => m.community))
-    const bar = (w: number, h: number, i: number, count: number) => {
-      const col = w / 12
-      const bw = col * 0.78
-      const bh = Math.max(bw, (h * count) / top)
-      return [i * col + (col - bw) / 2, h - bh, bw, bh] as const
-    }
-    const grow = (x: number, y: number, w: number, h: number) =>
-      0.7 + Math.floor(x / (w / 12)) * 0.06 + ((h - y) / h) * 0.6
-    const lit = (m: number) => m === best?.month
+    const bars = monthBars(months, best)
     return [
       {
         slot: chart,
-        paint: (g, w, h) => {
-          months.forEach((m, i) => {
-            pill(g, ...bar(w, h, i, m.community), { tone: 0.08, alpha: 0.3 })
-            if (m.mine > 0) {
-              pill(g, ...bar(w, h, i, m.mine), {
-                tone: lit(m.month) ? 1 : 0.5,
-              })
-            }
-          })
-        },
+        paint: bars.paint,
         motion: "grow",
         soft: 0.45,
-        delay: grow,
+        delay: bars.delay,
       },
       // The busiest month glows past its own edge.
       {
         slot: chart,
-        paint: (g, w, h) => {
-          if (best && lit(best.month))
-            pill(g, ...bar(w, h, best.month, best.mine), {
-              tone: 0.95,
-              alpha: 0.6,
-            })
-        },
+        paint: bars.glow,
         motion: "grow",
         soft: 2.2,
-        delay: (x, y, w, h) => grow(x, y, w, h) + 0.4,
+        delay: (x, y, w, h) => bars.delay(x, y, w, h) + 0.4,
       },
     ]
   }, [months, best])
-  if (!best) return null
-  const month = f.month(best.month)
-  const headline = capitalize(fill(copy.month.headline, { month }))
-  const typical = typicalMonth(data)
-  const line = fill(typical > 0 ? copy.month.line : copy.month.lineQuiet, {
-    n: best.mine,
-    month,
-    typical,
-  })
+  const lines = monthLines(data, copy, f)
+  if (!best || !lines) return null
   return (
     <Sheet
       palette={p}
@@ -685,7 +642,7 @@ function Month({ data, copy, f }: StoryProps) {
           className="mt-[2cqw] text-[10cqw] leading-[1.02] font-bold tracking-[-0.05em] text-balance text-white"
           style={display}
         >
-          <Words text={headline} />
+          <Words text={lines.headline} />
         </h2>
         <div
           ref={chart}
@@ -705,7 +662,7 @@ function Month({ data, copy, f }: StoryProps) {
           ))}
         </ul>
         <p data-enter className={`mt-[7cqw] ${lineClass}`}>
-          {line}
+          {lines.line}
         </p>
       </div>
     </Sheet>
@@ -872,7 +829,6 @@ function Streak({ data, copy, f }: StoryProps) {
     [weeks]
   )
   if (!streak) return null
-  const span = f.span(streak.first, streak.last)
   return (
     <Sheet
       palette={p}
@@ -898,9 +854,7 @@ function Streak({ data, copy, f }: StoryProps) {
           <Words text={copy.streak.unit} />
         </p>
         <p data-enter className={`mt-[6cqw] ${lineClass}`}>
-          {streak.weekday === null
-            ? fill(copy.streak.lineAny, { span })
-            : fill(copy.streak.line, { span, day: f.weekday(streak.weekday) })}
+          {streakLine(streak, copy, f)}
         </p>
       </div>
     </Sheet>
@@ -1033,17 +987,27 @@ function Summary({ data, copy, f }: StoryProps) {
 /* ---------- the list ---------- */
 
 export const STORIES: ReadonlyArray<Story> = [
-  { id: "portada", Component: Cover },
-  { id: "eventos", Component: Events },
-  { id: "gente", Component: People, when: (data) => data.people > 0 },
-  { id: "alguien", Component: Twin, when: hasTwin },
+  { id: "portada", Component: Cover, still: coverStill },
+  { id: "eventos", Component: Events, still: eventsStill },
+  {
+    id: "gente",
+    Component: People,
+    still: peopleStill,
+    when: (data) => data.people > 0,
+  },
+  { id: "alguien", Component: Twin, still: twinStill, when: hasTwin },
   {
     id: "creditos",
     Component: Credits,
     when: (data) => data.credits.total > 0,
   },
-  { id: "mes", Component: Month, when: hasMonth },
-  { id: "dia", Component: Day, when: (data) => ownedDay(data) !== null },
-  { id: "racha", Component: Streak, when: hasStreak },
-  { id: "resumen", Component: Summary, image: renderSummary },
+  { id: "mes", Component: Month, still: monthStill, when: hasMonth },
+  {
+    id: "dia",
+    Component: Day,
+    still: dayStill,
+    when: (data) => ownedDay(data) !== null,
+  },
+  { id: "racha", Component: Streak, still: streakStill, when: hasStreak },
+  { id: "resumen", Component: Summary, still: summaryStill },
 ]

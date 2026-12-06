@@ -37,12 +37,21 @@ type Type = {
 }
 
 export type StillItem = { gap?: number } & (
-  | ({ kind: "text"; text: string; line?: number; width?: number } & Type)
+  | ({
+      kind: "text"
+      text: string
+      line?: number
+      width?: number
+      /** Lines of even length, like `text-balance`. */
+      balance?: boolean
+    } & Type)
   | {
       kind: "print"
       h: number
       w?: number
       prints: ReadonlyArray<Omit<Print, "slot" | "delay" | "motion">>
+      /** Drawn over the dots with the type, in the item's box. */
+      draw?: (ctx: CanvasRenderingContext2D, box: Box) => void
     }
   | { kind: "pair"; h: number; left: string; right: string; l: Type; r: Type }
   | { kind: "spread"; h: number; texts: string[]; type: Type; lit?: number }
@@ -66,7 +75,7 @@ export const loadImage = (src: string) =>
     img.src = src
   })
 
-function setType(ctx: CanvasRenderingContext2D, t: Type) {
+export function setType(ctx: CanvasRenderingContext2D, t: Type) {
   ctx.font = `${t.weight ?? 500} ${t.size}px ${FAMILY[t.face]}`
   ctx.fillStyle = t.color
   ctx.globalAlpha = t.alpha ?? 1
@@ -91,6 +100,20 @@ export function wrap(
   return lines
 }
 
+/** The fewest lines `wrap` needs, made as even as they go. */
+function balanced(ctx: CanvasRenderingContext2D, text: string, width: number) {
+  const lines = wrap(ctx, text, width)
+  if (lines.length < 2) return lines
+  let lo = width / lines.length
+  let hi = width
+  while (hi - lo > 1) {
+    const mid = (lo + hi) / 2
+    if (wrap(ctx, text, mid).length > lines.length) lo = mid
+    else hi = mid
+  }
+  return wrap(ctx, text, hi)
+}
+
 /**
  * Sets `items` on a still sheet in `palette`, centred between the waves
  * with `pad` units on each side. The context draws in sheet units.
@@ -106,7 +129,11 @@ export function composeStill(
   const laid = items.map((item) => {
     if (item.kind !== "text") return { item, lines: [] as string[], h: item.h }
     setType(ctx, item)
-    const lines = wrap(ctx, item.text, item.width ?? inner)
+    const lines = (item.balance ? balanced : wrap)(
+      ctx,
+      item.text,
+      item.width ?? inner
+    )
     return { item, lines, h: lines.length * (item.line ?? item.size * 1.1) }
   })
   const total = laid.reduce((sum, l) => sum + (l.item.gap ?? 0) + l.h, 0)
@@ -119,12 +146,13 @@ export function composeStill(
   })
 
   const prints: Array<Omit<Print, "slot"> & { box: Box }> = []
-  for (const p of placed) {
-    if (p.item.kind !== "print") continue
+  const boxes = placed.map((p) => {
+    if (p.item.kind !== "print") return null
     const w = p.item.w ?? inner
     const box = { x: (STILL_W - w) / 2, y: p.top, w, h: p.h }
     for (const print of p.item.prints) prints.push({ ...print, box })
-  }
+    return box
+  })
   printStill(ctx, STILL_W, STILL_H, palette, prints)
 
   // A halo of night keeps the type clear of the dots, as on screen.
@@ -132,9 +160,14 @@ export function composeStill(
   ctx.shadowColor = NIGHT
   ctx.shadowBlur = 14
   ctx.textBaseline = "top"
-  for (const p of placed) {
+  placed.forEach((p, at) => {
     const item = p.item
-    if (item.kind === "text") {
+    const box = boxes[at]
+    if (item.kind === "print" && item.draw && box) {
+      ctx.save()
+      item.draw(ctx, box)
+      ctx.restore()
+    } else if (item.kind === "text") {
       setType(ctx, item)
       ctx.textAlign = "center"
       const line = item.line ?? item.size * 1.1
@@ -167,7 +200,59 @@ export function composeStill(
         ctx.fillText(text, pad + col * (i + 0.5), p.top)
       })
     }
-  }
+  })
   ctx.restore()
   ctx.globalAlpha = 1
+}
+
+/** What a still is: its light and the stack set on it. */
+export type Still = { palette: Palette; items: StillItem[] }
+
+/** Images a still may print, loaded before any is set. */
+export type StillAssets = {
+  /** The Ai Labs mark, for the cover. */
+  mark: HTMLImageElement | null
+  /** The light lockup over every image. */
+  lockup: HTMLImageElement | null
+}
+
+/** The fonts and images every still needs, loaded once. */
+export async function loadStillAssets(): Promise<StillAssets> {
+  const [, mark, lockup] = await Promise.all([
+    loadStillFonts(),
+    loadImage("/brand/ailabs-iso-light.svg").catch(() => null),
+    loadImage("/brand/ailabs-light.svg").catch(() => null),
+  ])
+  return { mark, lockup }
+}
+
+/** Images are drawn this many times over the sheet: 1080 by 1920. */
+const SCALE = 2.5
+
+/**
+ * A still as the PNG people download: 1080 by 1920, the lockup on top as
+ * every story shows it.
+ */
+export function renderStill(
+  { palette, items }: Still,
+  { lockup }: StillAssets
+): Promise<Blob> {
+  const canvas = document.createElement("canvas")
+  canvas.width = STILL_W * SCALE
+  canvas.height = STILL_H * SCALE
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return Promise.reject(new Error("No 2D canvas"))
+  ctx.scale(SCALE, SCALE)
+  composeStill(ctx, palette, items)
+  if (lockup) {
+    const lh = 22
+    const lw = (lockup.naturalWidth / lockup.naturalHeight) * lh
+    ctx.drawImage(lockup, (STILL_W - lw) / 2, 40, lw, lh)
+  }
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("No image"))),
+      "image/png"
+    )
+  )
 }

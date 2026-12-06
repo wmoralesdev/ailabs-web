@@ -499,3 +499,60 @@ export function summaryFigures(
     .filter((fig) => fig.value !== "")
     .slice(0, 4)
 }
+
+/* ---------- lines shared by the stories and their images ---------- */
+
+/** The cover's greeting, by name when there is one. */
+export const coverHeadline = (data: WrappedData, copy: WrappedContent) =>
+  data.name
+    ? fill(copy.cover.headline, { name: data.name, year: data.year })
+    : fill(copy.cover.headlineAnon, { year: data.year })
+
+/** From the first month to the last, then the rank when it is worth saying. */
+export function eventsLine(
+  data: WrappedData,
+  copy: WrappedContent,
+  f: Formats
+) {
+  const first = Number(data.mine[0].date.slice(5, 7)) - 1
+  const last = Number(data.mine[data.mine.length - 1].date.slice(5, 7)) - 1
+  const span =
+    first === last
+      ? fill(copy.events.lineSame, { month: f.month(first) })
+      : capitalize(
+          fill(copy.events.line, { first: f.month(first), last: f.month(last) })
+        )
+  const rank =
+    data.events >= 3 && data.ahead >= 50
+      ? ` ${fill(copy.events.rank, { pct: data.ahead })}`
+      : ""
+  return `${span}${rank}`
+}
+
+/** The busiest month's headline and the line that puts it in context. */
+export function monthLines(
+  data: WrappedData,
+  copy: WrappedContent,
+  f: Formats
+) {
+  const best = busiestMonth(data)
+  if (!best) return null
+  const month = f.month(best.month)
+  const typical = typicalMonth(data)
+  return {
+    headline: capitalize(fill(copy.month.headline, { month })),
+    line: fill(typical > 0 ? copy.month.line : copy.month.lineQuiet, {
+      n: best.mine,
+      month,
+      typical,
+    }),
+  }
+}
+
+/** The streak's line: its span, and the weekday when every event shared one. */
+export function streakLine(streak: Streak, copy: WrappedContent, f: Formats) {
+  const span = f.span(streak.first, streak.last)
+  return streak.weekday === null
+    ? fill(copy.streak.lineAny, { span })
+    : fill(copy.streak.line, { span, day: f.weekday(streak.weekday) })
+}

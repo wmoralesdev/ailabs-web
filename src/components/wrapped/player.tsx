@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { ComponentType, ReactNode } from "react"
+import type { ComponentType, MouseEvent, ReactNode } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
-  PauseIcon,
-  PlayIcon,
-  Share01Icon,
+  Download04Icon,
+  Link01Icon,
+  Linkedin02Icon,
+  NewTwitterIcon,
   Tick02Icon,
+  VolumeHighIcon,
+  VolumeOffIcon,
 } from "@hugeicons/core-free-icons"
 
 import type { Locale, WrappedContent } from "@/content/types"
+import { SITE_URL } from "@/lib/seo"
 
-import { useReducedMotion } from "./canvas"
+import { beatUnlocked, pauseBeat, playBeat, unlockBeat } from "./beat"
 import { fill, formats } from "./data"
 import type { Formats, WrappedData } from "./data"
+import { shownStories } from "./images"
+import type { StoryImages } from "./images"
+import type { StillOf } from "./story-stills"
 
 export type StoryProps = {
   data: WrappedData
@@ -24,16 +31,14 @@ export type Story = {
   Component: ComponentType<StoryProps>
   /** Whether this person's year has enough for the story; shown if absent. */
   when?: (data: WrappedData) => boolean
-  /** The story as an image to share, instead of the link. */
-  image?: (props: StoryProps) => Promise<Blob>
+  /** The story set still, as the image it downloads as; none, no download. */
+  still?: StillOf
 }
 
-/** How long a story stays before the next one opens. */
-const STORY_MS = 8000
-/** A press longer than this pauses instead of turning the page. */
-const HOLD_MS = 220
 /** How far a finger travels sideways, in pixels, before it turns the page. */
 const SWIPE_PX = 48
+/** The page the share buttons pass on, in either language. */
+const SHARE_URL = `${SITE_URL}/wrapped`
 
 /**
  * The 9:16 frame the stories and the screens before them share: full
@@ -75,10 +80,11 @@ export function FrameLockup() {
 
 /**
  * The `/wrapped` stage: plays the stories this person's year has enough
- * for, with Wrapped-style controls. Tap the right side for the next story
- * and the left for the previous one, swipe either way, hold to pause, or
- * use the arrow keys and space. Under reduced motion nothing advances on its own. `focus`
- * opens a story by id.
+ * for, with Wrapped-style controls. Nothing turns on its own: tap or click
+ * the right side for the next story and the left for the previous one,
+ * swipe either way, or use the arrow keys. `focus` opens a story by id.
+ * `images` are the stories' images, rendered ahead (see `useStoryImages`),
+ * so the download button saves one at once.
  */
 export function WrappedStage({
   stories,
@@ -86,39 +92,43 @@ export function WrappedStage({
   copy,
   locale,
   focus,
+  images,
 }: {
   stories: ReadonlyArray<Story>
   data: WrappedData
   copy: WrappedContent
   locale: Locale
   focus?: string
+  images: StoryImages | null
 }) {
-  const shown = useMemo(
-    () => stories.filter((s) => s.when?.(data) ?? true),
-    [stories, data]
-  )
+  const shown = useMemo(() => shownStories(stories, data), [stories, data])
   const props = useMemo(
     () => ({ data, copy, f: formats(locale) }),
     [data, copy, locale]
   )
   return (
     <StoryFrame label={fill(copy.frame, { year: data.year })} carousel>
-      <Player stories={shown} props={props} focus={focus} />
+      <Player stories={shown} props={props} focus={focus} images={images} />
     </StoryFrame>
   )
 }
+
+/** The round share buttons beside the download one. */
+const ROUND =
+  "pointer-events-auto grid size-[min(11.5cqw,48px)] shrink-0 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-md transition-transform outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
 
 function Player({
   stories,
   props,
   focus,
+  images,
 }: {
   stories: ReadonlyArray<Story>
   props: StoryProps
   focus?: string
+  images: StoryImages | null
 }) {
   const { copy, data } = props
-  const reduced = useReducedMotion()
   const last = stories.length - 1
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -126,14 +136,27 @@ function Player({
       stories.findIndex((s) => s.id === focus)
     )
   )
-  const [paused, setPaused] = useState(false)
-  const [done, setDone] = useState<"copied" | "saved" | null>(null)
-  const pausedRef = useRef(paused)
-  pausedRef.current = paused
-  const holding = useRef(false)
-  const held = useRef(false)
-  const holdTimer = useRef(0)
-  const fillRef = useRef<HTMLSpanElement>(null)
+  /** The story whose image was just saved, to confirm it on its button. */
+  const [saved, setSaved] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  // The beat plays when the tap that opened the stories allowed it, and
+  // stops with the sound button or while the tab is away.
+  const [sound, setSound] = useState(beatUnlocked)
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    const onVisibility = () => setHidden(document.hidden)
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => document.removeEventListener("visibilitychange", onVisibility)
+  }, [])
+  useEffect(() => {
+    if (sound && !hidden) playBeat()
+    else pauseBeat()
+  }, [sound, hidden])
+  useEffect(() => pauseBeat, [])
+  const toggleSound = () => {
+    if (!sound) unlockBeat()
+    setSound(!sound)
+  }
   const groupRef = useRef<HTMLDivElement>(null)
   const swiped = useRef(false)
   const story = stories[index]
@@ -143,43 +166,11 @@ function Player({
     [last]
   )
 
-  // One clock per story: it fills the bar and opens the next story.
-  useEffect(() => {
-    const bar = fillRef.current
-    if (reduced) {
-      if (bar) bar.style.transform = "scaleX(1)"
-      return
-    }
-    let raf = 0
-    let prev = performance.now()
-    let elapsed = 0
-    const tick = (now: number) => {
-      const dt = now - prev
-      prev = now
-      if (!pausedRef.current && !holding.current && !document.hidden) {
-        elapsed += dt
-      }
-      const k = Math.min(1, elapsed / STORY_MS)
-      if (bar) bar.style.transform = `scaleX(${k})`
-      if (k >= 1) {
-        if (index < last) setIndex(index + 1)
-        return
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [index, last, reduced])
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === "ArrowRight") go(1)
       else if (e.key === "ArrowLeft") go(-1)
-      else if (e.key === " " && !(e.target as Element).closest("button, a")) {
-        e.preventDefault()
-        setPaused((p) => !p)
-      }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -218,101 +209,47 @@ function Player({
     }
   }, [go])
 
-  // A story shared as an image renders it as soon as it opens, so the
-  // share sheet opens on the tap itself (some browsers allow nothing else).
-  const [image, setImage] = useState<{ id: string; blob: Blob } | null>(null)
-  useEffect(() => {
-    if (!story.image) return
-    let alive = true
-    story.image(props).then(
-      (blob) => {
-        if (alive) setImage({ id: story.id, blob })
-      },
-      () => undefined
-    )
-    return () => {
-      alive = false
-    }
-  }, [story, props])
+  // A click must not leave focus on what it pressed: the arrow keys would
+  // then show its ring. Keyboard users still reach every control with Tab.
+  const keepFocus = (e: MouseEvent) => e.preventDefault()
 
-  const press = () => {
-    held.current = false
-    window.clearTimeout(holdTimer.current)
-    holdTimer.current = window.setTimeout(() => {
-      holding.current = true
-      held.current = true
-    }, HOLD_MS)
-  }
-  const release = () => {
-    window.clearTimeout(holdTimer.current)
-    holding.current = false
-  }
   const turn = (delta: number) => {
     if (swiped.current) {
       swiped.current = false
       return
     }
-    if (held.current) {
-      held.current = false
-      return
-    }
     go(delta)
   }
 
-  const flash = (what: "copied" | "saved") => {
-    setDone(what)
-    window.setTimeout(() => setDone(null), 1800)
-  }
-
-  const shareImage = async (render: NonNullable<Story["image"]>) => {
-    const blob =
-      image?.id === story.id
-        ? image.blob
-        : await render(props).catch(() => null)
-    if (!blob) return
-    const name = fill(copy.summary.file, { year: data.year })
-    const file = new File([blob], name, { type: "image/png" })
-    if (
-      typeof navigator.canShare === "function" &&
-      navigator.canShare({ files: [file] })
-    ) {
-      try {
-        await navigator.share({ files: [file] })
-      } catch {
-        // Closing the share sheet is not an error worth showing.
-      }
-      return
-    }
-    const url = URL.createObjectURL(blob)
+  // The image is usually rendered by now, so the download starts on the
+  // tap itself; otherwise it waits for its turn. Phones save it to their
+  // files, like any download.
+  const download = async () => {
+    if (!images) return
+    const url = images.ready(story.id) ?? (await images.get(story.id))
+    if (!url) return
     const link = document.createElement("a")
     link.href = url
-    link.download = name
+    link.download = fill(copy.file, { year: data.year, n: index + 1 })
     link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    flash("saved")
+    const id = story.id
+    setSaved(id)
+    window.setTimeout(() => setSaved((s) => (s === id ? null : s)), 1800)
   }
 
-  const shareLink = async () => {
-    const url = `${window.location.origin}${window.location.pathname}`
-    const text = fill(copy.shareText, { year: data.year })
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: text, text, url })
-      } catch {
-        // Closing the share sheet is not an error worth showing.
-      }
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(url)
-      flash("copied")
-    } catch {
-      // No clipboard access: nothing to confirm.
-    }
+  const copyLink = () => {
+    navigator.clipboard.writeText(SHARE_URL).then(
+      () => {
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1800)
+      },
+      () => undefined
+    )
   }
 
-  const share = () =>
-    story.image ? void shareImage(story.image) : void shareLink()
+  const shareText = fill(copy.shareText, { year: data.year })
+  const toX = `https://x.com/intent/post?${new URLSearchParams({ text: shareText, url: SHARE_URL })}`
+  const toLinkedIn = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url: SHARE_URL })}`
 
   const Current = story.Component
 
@@ -338,28 +275,27 @@ function Player({
         className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-[26cqw] bg-gradient-to-b from-black/60 to-transparent"
       />
 
-      {/* Tap zones: the left third goes back, the rest goes on. */}
+      {/* Tap zones: the left third goes back, the rest goes on. They stay out
+          of the tab order and never take focus, so the arrow keys turn the
+          page without leaving an outline on half the frame; screen readers
+          still reach them by their labels. */}
       <button
         type="button"
+        tabIndex={-1}
         aria-label={copy.previous}
         disabled={index === 0}
-        onPointerDown={press}
-        onPointerUp={release}
-        onPointerLeave={release}
-        onPointerCancel={release}
+        onMouseDown={keepFocus}
         onClick={() => turn(-1)}
-        className="absolute inset-y-0 left-0 z-10 w-[30%] cursor-w-resize outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset disabled:cursor-default"
+        className="absolute inset-y-0 left-0 z-10 w-[30%] cursor-w-resize outline-none disabled:cursor-default"
       />
       <button
         type="button"
+        tabIndex={-1}
         aria-label={copy.next}
         disabled={index === last}
-        onPointerDown={press}
-        onPointerUp={release}
-        onPointerLeave={release}
-        onPointerCancel={release}
+        onMouseDown={keepFocus}
         onClick={() => turn(1)}
-        className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-e-resize outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-inset disabled:cursor-default"
+        className="absolute inset-y-0 right-0 z-10 w-[70%] cursor-e-resize outline-none disabled:cursor-default"
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-[5cqw] pt-[3.2cqw] text-white">
@@ -367,57 +303,82 @@ function Player({
           {stories.map((s, i) => (
             <span
               key={s.id}
-              className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"
-            >
-              <span
-                ref={i === index ? fillRef : undefined}
-                className="block h-full origin-left rounded-full bg-white"
-                style={{ transform: `scaleX(${i < index ? 1 : 0})` }}
-              />
-            </span>
+              className={`h-[3px] flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${i <= index ? "bg-white" : "bg-white/25"}`}
+            />
           ))}
         </div>
         <div className="mt-[3.4cqw] flex items-center justify-between gap-3">
           <FrameLockup />
-          <div className="pointer-events-auto relative flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              aria-pressed={paused}
-              aria-label={paused ? copy.play : copy.pause}
-              className="grid size-10 place-items-center rounded-full bg-black/35 ring-1 ring-white/15 backdrop-blur-md transition-transform outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
-            >
-              <HugeiconsIcon
-                icon={paused ? PlayIcon : PauseIcon}
-                size={18}
-                strokeWidth={2}
-              />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={toggleSound}
+            onMouseDown={keepFocus}
+            aria-label={sound ? copy.soundOff : copy.soundOn}
+            className="pointer-events-auto grid size-10 place-items-center rounded-full bg-black/35 ring-1 ring-white/15 backdrop-blur-md transition-transform outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
+          >
+            <HugeiconsIcon
+              icon={sound ? VolumeHighIcon : VolumeOffIcon}
+              size={18}
+              strokeWidth={2}
+            />
+          </button>
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center px-[5cqw] pb-[5cqw]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-[min(2cqw,10px)] px-[4cqw] pb-[5cqw]">
+        {story.still && images ? (
+          <button
+            type="button"
+            onClick={() => void download()}
+            onMouseDown={keepFocus}
+            className="pointer-events-auto inline-flex h-[min(11.5cqw,48px)] shrink-0 items-center gap-2 rounded-full bg-white px-[min(5cqw,24px)] text-[15px] font-semibold text-[#16131f] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.98]"
+          >
+            <HugeiconsIcon
+              icon={saved === story.id ? Tick02Icon : Download04Icon}
+              size={18}
+              strokeWidth={2}
+            />
+            <span aria-live="polite">
+              {saved === story.id ? copy.saved : copy.download}
+            </span>
+          </button>
+        ) : null}
+        <a
+          href={toX}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={copy.shareX}
+          onMouseDown={keepFocus}
+          className={ROUND}
+        >
+          <HugeiconsIcon icon={NewTwitterIcon} size={19} strokeWidth={2} />
+        </a>
+        <a
+          href={toLinkedIn}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={copy.shareLinkedIn}
+          onMouseDown={keepFocus}
+          className={ROUND}
+        >
+          <HugeiconsIcon icon={Linkedin02Icon} size={19} strokeWidth={2} />
+        </a>
         <button
           type="button"
-          onClick={share}
-          className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#16131f] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.98]"
+          onClick={copyLink}
+          onMouseDown={keepFocus}
+          aria-label={copied ? copy.copied : copy.copyLink}
+          className={ROUND}
         >
           <HugeiconsIcon
-            icon={done ? Tick02Icon : Share01Icon}
-            size={18}
+            icon={copied ? Tick02Icon : Link01Icon}
+            size={19}
             strokeWidth={2}
           />
-          <span aria-live="polite">
-            {done === "copied"
-              ? copy.copied
-              : done === "saved"
-                ? copy.saved
-                : story.image
-                  ? copy.shareImage
-                  : copy.share}
-          </span>
         </button>
+        <span className="sr-only" aria-live="polite">
+          {copied ? copy.copied : ""}
+        </span>
       </div>
     </>
   )

@@ -1,6 +1,6 @@
 import { TAU, clamp } from "./canvas"
 import { busiestMonth, monthsOf } from "./data"
-import type { WrappedData, WrappedWeekday } from "./data"
+import type { WrappedData, WrappedMonth, WrappedWeekday } from "./data"
 import { ink, paintText, pill, wedge } from "./print"
 
 /**
@@ -85,6 +85,54 @@ export function punchedTicket(events: number): Painter {
     }
     g.restore()
   }
+}
+
+/** The ticket for a single event, its date torn out of the body. */
+export function stubTicket(date: string): Painter {
+  return (g, w, h) => {
+    ticket(g, w, h, { tone: 0.85 })
+    g.save()
+    g.globalCompositeOperation = "destination-out"
+    const bw = w * 0.72 * 0.84
+    const bh = h * 0.5
+    g.translate((w * 0.72 - bw) / 2, (h - bh) / 2)
+    paintText(date)(g, bw, bh)
+    g.restore()
+  }
+}
+
+/* ---------- the months ---------- */
+
+/**
+ * Every month as a bar: the community's in shadow, this person's lit and
+ * the busiest one brightest, with a glow of its own. The bars grow month
+ * by month, from the floor up.
+ */
+export function monthBars(months: WrappedMonth[], best: WrappedMonth | null) {
+  const top = Math.max(1, ...months.map((m) => m.community))
+  const bar = (w: number, h: number, i: number, count: number) => {
+    const col = w / 12
+    const bw = col * 0.78
+    const bh = Math.max(bw, (h * count) / top)
+    return [i * col + (col - bw) / 2, h - bh, bw, bh] as const
+  }
+  const delay: Delay = (x, y, w, h) =>
+    0.7 + Math.floor(x / (w / 12)) * 0.06 + ((h - y) / h) * 0.6
+  const paint: Painter = (g, w, h) => {
+    months.forEach((m, i) => {
+      pill(g, ...bar(w, h, i, m.community), { tone: 0.08, alpha: 0.3 })
+      if (m.mine > 0) {
+        pill(g, ...bar(w, h, i, m.mine), {
+          tone: m.month === best?.month ? 1 : 0.5,
+        })
+      }
+    })
+  }
+  const glow: Painter = (g, w, h) => {
+    if (best)
+      pill(g, ...bar(w, h, best.month, best.mine), { tone: 0.95, alpha: 0.6 })
+  }
+  return { paint, glow, delay }
 }
 
 /* ---------- the flame ---------- */

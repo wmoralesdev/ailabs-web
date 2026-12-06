@@ -192,16 +192,35 @@ attendee emails, or any metric the owner has not confirmed.
     your events the person who shared the most of them was at, computed in
     SQL and never named), credits (a receipt), busiest month, weekday,
     streak and summary; after the cover each one shows only when that year
-    has enough for it (`STORIES` in `stories.tsx`). Tap or swipe moves
-    between them. The summary is an identity line (`identityOf`), the year
-    as dots and a short ledger, the same stack as the 1080 by 1920 PNG
-    (`share-image.ts`) that leaves the money out. The look is its own:
+    has enough for it (`STORIES` in `stories.tsx`). Nothing turns on its
+    own: a tap, a click, a swipe or the arrow keys move between them; the
+    tap zones never take focus, so the arrow keys leave no outline. The
+    summary is an identity line (`identityOf`), the year as dots and a
+    short ledger. Every story but credits downloads as a 1080 by 1920 PNG
+    of its own still (`story-stills.ts`), so the money stays out of every
+    image; the button downloads, with no share sheet, and phones save to
+    their files. Beside it, on every story, X and LinkedIn open their
+    share pages with `https://www.ailabs.sv/wrapped` (no locale) and a
+    third button copies that link. The images render one by
+    one as soon as the year arrives, behind the intro (`images.ts`), so a
+    download is a tap. A beat plays under the stories
+    (`public/wrapped/beat.mp3`, `beat.ts`): sixteen bars of jazzy
+    house at 126 BPM, half house and half jazz, with a tenor sax riffing
+    across the whole loop, made with ElevenLabs Music, cut on the bar,
+    crossed in a rest where its two passages sound most alike, with half
+    a second of wrap-around on each side and looped by Web Audio, so it never
+    seams. The "Continuar" tap unlocks it (browsers allow sound only after
+    a tap); it stops while the tab is away, the button at the top right
+    mutes it, and a link that skips the intro stays silent until that
+    button is tapped. If the loop is ever replaced, `LOOP_END` in `beat.ts`
+    changes with it. The look is its own:
     night, crossing waves at the top and the foot, Unbounded (imported
     only here) over the site's Plus Jakarta Sans, short playful lines with
     at most two emoji, and the big numbers and every shape printed as
     halftone on the hero's 8px grid (`print.tsx`, painters in `shapes.ts`);
-    ledger and receipt rows are type. `still.ts` sets a story still for the
-    PNG and the intro's examples (`preview.ts`). In `vite dev`,
+    ledger and receipt rows are type. `still.ts` sets a still and renders
+    the PNG; the intro's examples (`preview.ts`) are three of the same
+    stills. In `vite dev`,
     `?demo=fixture`, `?demo=uno` or `?demo=db` plays a made-up member, a
     one-event member or the preview member after the intro, `?demo=fuera`
     shows the intro signed out, and `?ver=<id>` opens one story without
