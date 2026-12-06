@@ -28,6 +28,8 @@ export type WrappedEvent = {
   attendees: number
   /** People this person shared a room with there for the first time ever. */
   met: number
+  /** The member who shared the most of this person's rooms was there too. */
+  twin: boolean
 }
 
 export type WrappedData = {
@@ -42,6 +44,11 @@ export type WrappedData = {
   ahead: number
   /** Rough value of the credits this person took home that year. */
   credits: WrappedCredits
+  /**
+   * How many of this person's events the member who shared the most of
+   * them also attended. That member is never named, only counted.
+   */
+  twin: number
   /** This person's events of the year, in order. */
   mine: WrappedEvent[]
   /** Every community event of the year, in order. */
@@ -67,8 +74,8 @@ export type WrappedTool =
 export type WrappedCredits = {
   /** US dollars, rounded. */
   total: number
-  /** Largest first. */
-  tools: Array<{ tool: WrappedTool; usd: number }>
+  /** Largest first; `n` is how many events (or claimed codes) added up to it. */
+  tools: Array<{ tool: WrappedTool; usd: number; n: number }>
 }
 
 /** One attendance or registration row of the year. */
@@ -119,14 +126,16 @@ const CODE_USD: Record<string, [WrappedTool, number]> = {
  * count the codes they claimed.
  */
 export function creditsOf(rows: ReadonlyArray<CreditRow>): WrappedCredits {
-  const sums = new Map<WrappedTool, number>()
-  const add = (tool: WrappedTool, usd: number) =>
-    sums.set(tool, (sums.get(tool) ?? 0) + usd)
+  const sums = new Map<WrappedTool, { usd: number; n: number }>()
+  const add = (tool: WrappedTool, usd: number, n = 1) => {
+    const sum = sums.get(tool) ?? { usd: 0, n: 0 }
+    sums.set(tool, { usd: sum.usd + usd, n: sum.n + n })
+  }
   for (const row of rows) {
     if (!row.attended) {
       for (const code of row.codes) {
         const rate = CODE_USD[code.p] as [WrappedTool, number] | undefined
-        if (rate && code.c > 0) add(rate[0], rate[1] * code.c)
+        if (rate && code.c > 0) add(rate[0], rate[1] * code.c, code.c)
       }
       continue
     }
@@ -143,7 +152,7 @@ export function creditsOf(rows: ReadonlyArray<CreditRow>): WrappedCredits {
     }
   }
   const tools = [...sums.entries()]
-    .map(([tool, usd]) => ({ tool, usd: Math.round(usd) }))
+    .map(([tool, sum]) => ({ tool, usd: Math.round(sum.usd), n: sum.n }))
     .filter((t) => t.usd > 0)
     .sort((x, y) => y.usd - x.usd)
   return { total: tools.reduce((sum, t) => sum + t.usd, 0), tools }
@@ -171,6 +180,11 @@ export type WrappedRows = {
   rank: { below: number; members: number }
   /** This person's attendance rows of the year, with their codes. */
   credits: ReadonlyArray<CreditRow>
+  /**
+   * This person's events of the year that the member who shared the most
+   * of them also attended; only the event ids, never who.
+   */
+  twin: ReadonlyArray<{ id: string }>
 }
 
 /** Event names as Luma has them, minus emoji the import turned into "?". */
@@ -189,6 +203,7 @@ export function buildWrapped(rows: WrappedRows): WrappedData {
   const met = new Map(rows.firsts.map((f) => [f.id, f.met]))
   const mine = rows.mine.filter((e) => inYear(e.date)).sort(byDate)
   const ids = new Set(mine.map((e) => e.id))
+  const twin = new Set(rows.twin.map((e) => e.id).filter((id) => ids.has(id)))
   // An event of this person's always counts for the community too.
   const listed = new Set(rows.community.map((e) => e.id))
   const days = [
@@ -207,11 +222,13 @@ export function buildWrapped(rows: WrappedRows): WrappedData {
         ? Math.floor((rows.rank.below / rows.rank.members) * 100)
         : 0,
     credits: creditsOf(rows.credits),
+    twin: twin.size,
     mine: mine.map((e) => ({
       date: e.date,
       name: cleanName(e.name),
       attendees: e.attendees,
       met: met.get(e.id) ?? 0,
+      twin: twin.has(e.id),
     })),
     days,
   }
@@ -421,33 +438,64 @@ export function fill(
   )
 }
 
+/* ---------- what a year has enough for ---------- */
+
+/** Three weeks in a row or more; two is not a streak worth a page. */
+export const hasStreak = (data: WrappedData) =>
+  (bestStreak(data)?.weeks ?? 0) >= 3
+
+/** A month with two events or more stands out; one event a month does not. */
+export const hasMonth = (data: WrappedData) =>
+  (busiestMonth(data)?.mine ?? 0) >= 2
+
+/** Someone who shared three of this person's rooms or more. */
+export const hasTwin = (data: WrappedData) => data.twin >= 3
+
+/* ---------- the summary ---------- */
+
 /**
- * The year's figures with their labels, values as they are printed. One
- * event has no favourite weekday worth a row.
+ * Who this person was in the community this year, for the summary's
+ * headline: the first rule that fits, or null for the plain title.
+ */
+export function identityOf(
+  data: WrappedData,
+  copy: WrappedContent
+): string | null {
+  const id = copy.summary.identity
+  if (data.events === 1) return id.first
+  if ((bestStreak(data)?.weeks ?? 0) >= 4) return id.streak
+  const day = ownedDay(data)
+  if (day) return fill(id.day, { days: copy.days[day.day] })
+  if (data.ahead >= 90) return id.regular
+  return null
+}
+
+/**
+ * The summary's ledger: the year's figures with their labels, values as
+ * they are set. Only figures that had a story of their own, four at most.
  */
 export function summaryFigures(
   data: WrappedData,
   copy: WrappedContent,
   f: Formats
 ): Array<{ value: string; label: string }> {
-  const month = busiestMonth(data)
-  const day = data.events > 1 ? favoriteDay(data) : null
+  const s = copy.summary
+  const streak = hasStreak(data) ? bestStreak(data) : null
+  const day = ownedDay(data)
+  const month = hasMonth(data) ? busiestMonth(data) : null
   return [
     {
       value: f.count(data.events),
-      label: data.events === 1 ? copy.summary.eventsOne : copy.summary.events,
+      label: data.events === 1 ? s.eventsOne : s.events,
     },
     {
       value: data.people > 0 ? f.count(data.people) : "",
-      label: copy.summary.people,
+      label: data.people === 1 ? s.peopleOne : s.people,
     },
-    {
-      value: month ? f.monthShort(month.month).toUpperCase() : "",
-      label: copy.summary.month,
-    },
-    {
-      value: day ? f.weekdayShort(day.day).toUpperCase() : "",
-      label: copy.summary.day,
-    },
-  ].filter((fig) => fig.value !== "")
+    { value: streak ? f.count(streak.weeks) : "", label: s.streak },
+    { value: day ? f.weekday(day.day) : "", label: s.day },
+    { value: month ? f.month(month.month) : "", label: s.month },
+  ]
+    .filter((fig) => fig.value !== "")
+    .slice(0, 4)
 }

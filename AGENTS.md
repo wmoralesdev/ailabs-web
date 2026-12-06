@@ -174,7 +174,8 @@ attendee emails, or any metric the owner has not confirmed.
   stories and the only authenticated page, hidden behind the
   `VITE_RECAP_ENABLED` build flag (`src/lib/recap-flag.ts`): unless it is
   "true" both routes 404. The first recap, `/recap`, is retired and 301s
-  here. Clerk signs the member in with the email they used on Luma;
+  here. Clerk signs the member in with Google, GitHub or a code by email,
+  and the account's email has to be the one they used on Luma;
   `src/server/recap.ts` looks it up in the `recap_*` tables in Neon
   (`DATABASE_URL`) and returns only that person's figures. The routes
   render chromeless inside `SiteLayout`, stay `noindex`, and are 9:16 (full
@@ -182,18 +183,29 @@ attendee emails, or any metric the owner has not confirmed.
   - The stories live in `src/components/wrapped`. `getMyWrapped` reads one
     person's 2026 in one read-only transaction and `buildWrapped`
     (`data.ts`) shapes it; `wrapped-page.tsx` puts `ClerkProvider` around
-    the sign-in gate and the player. The stories are cover, events,
-    people, credits, busiest month, weekday, streak and summary; after the
-    cover each one shows only when that year has enough for it (`STORIES`
-    in `stories.tsx`). The look is its own: night, crossing waves at the
-    top and the foot, Unbounded (imported only here) over the site's Plus
-    Jakarta Sans, short playful lines with at most two emoji, and every
-    number and shape printed as halftone on the hero's 8px grid
-    (`print.tsx`). The summary shares as a 1080 by 1920 PNG
-    (`share-image.ts`) that leaves the money out. In `vite dev`,
+    the intro, the gates and the player. The intro (`gate.tsx`) always
+    comes first: three example stories of a made-up member fanned out, the
+    year as the title, then Google, GitHub and the email code when signed
+    out, or one "Continuar" when signed in. Google and GitHub return to
+    `?sso`, which finishes the sign-in. The stories are cover, events,
+    people (event cards that flip to the new faces), someone (how many of
+    your events the person who shared the most of them was at, computed in
+    SQL and never named), credits (a receipt), busiest month, weekday,
+    streak and summary; after the cover each one shows only when that year
+    has enough for it (`STORIES` in `stories.tsx`). Tap or swipe moves
+    between them. The summary is an identity line (`identityOf`), the year
+    as dots and a short ledger, the same stack as the 1080 by 1920 PNG
+    (`share-image.ts`) that leaves the money out. The look is its own:
+    night, crossing waves at the top and the foot, Unbounded (imported
+    only here) over the site's Plus Jakarta Sans, short playful lines with
+    at most two emoji, and the big numbers and every shape printed as
+    halftone on the hero's 8px grid (`print.tsx`, painters in `shapes.ts`);
+    ledger and receipt rows are type. `still.ts` sets a story still for the
+    PNG and the intro's examples (`preview.ts`). In `vite dev`,
     `?demo=fixture`, `?demo=uno` or `?demo=db` plays a made-up member, a
-    one-event member or the preview member, and `?ver=<id>` opens one
-    story.
+    one-event member or the preview member after the intro, `?demo=fuera`
+    shows the intro signed out, and `?ver=<id>` opens one story without
+    the intro.
   - Credits are the owner's per-person figures for 2026, read
     from each event's name (`creditsOf`): Cursor and Devin US$20 an event,
     Codex and OpenAI US$50 each and counted as one tool (Astra Commons gave
@@ -353,3 +365,6 @@ this brief; do not let new files add to them.
 - Rewrite `/terms` and `/privacy` for a site that stores nothing.
 - Provide one real before-and-after for the automation page
   (`servicePages.automation.example`) and any photos worth adding.
+- Turn on Google and GitHub as social connections in the Clerk dashboard
+  (production needs the owner's own OAuth credentials) for the `/wrapped`
+  intro.

@@ -529,15 +529,30 @@ export type WrappedContent = {
   shareImage: string
   copied: string
   saved: string
-  /** The screens before the stories: sign-in, loading and dead ends. */
+  /** The screens before the stories: the intro, loading and dead ends. */
   gate: {
     /** {year} */
     eyebrow: string
+    /** The intro, always the first screen. {year} */
+    introTitle: string
+    introLead: string
+    google: string
+    github: string
+    /** Under the sign-in buttons. */
+    introHint: string
+    emailPrompt: string
+    emailCta: string
+    /** Signed in already: one button into the stories. */
+    continueCta: string
+    /** {email} */
+    signedInAs: string
+    switchAccount: string
+    /** The fanned stories are examples, not the visitor's year. */
+    examples: string
+    /** The intro's language links. */
+    language: string
     /** {year} */
     signedOutTitle: string
-    signedOutLead: string
-    signInCta: string
-    signedOutHint: string
     loading: string
     notFoundTitle: string
     notFoundBody: string
@@ -588,12 +603,31 @@ export type WrappedContent = {
     metOne: string
     /** For a single event. {event} */
     single: string
+    /** On the face of a room's card, under the count. */
+    newFaces: string
+    /** A card's accessible name. {event} {date} {n} */
+    card: string
+    /** The cards' hint. */
+    flip: string
+  }
+  /** Someone who shared most of this person's rooms, never named. */
+  twin: {
+    eyebrow: string
+    /** After the printed count. {events} */
+    unit: string
+    line: string
+    /** The rooms as dots, for screen readers. {n} {events} */
+    chart: string
   }
   credits: {
     eyebrow: string
     /** Under the printed amount. */
     unit: string
     note: string
+    /** The receipt's last line. */
+    total: string
+    /** How many events added up to a line. {n} */
+    times: string
     /** The tools' names; Codex and OpenAI are one. */
     tools: {
       buildathon: string
@@ -639,11 +673,30 @@ export type WrappedContent = {
   }
   /** The last story, which is also the image people share. */
   summary: {
-    /** {year} */
+    /** The headline when no identity fits. {year} */
     title: string
+    /** Over an identity headline. {name} {year} */
+    byline: string
+    /** {year} */
+    bylineAnon: string
+    /** Who this person was this year; the first that fits is the headline. */
+    identity: {
+      /** One event. */
+      first: string
+      /** Four weeks in a row or more. */
+      streak: string
+      /** A weekday of their own. {days} */
+      day: string
+      /** More events than 90% of the community. */
+      regular: string
+    }
+    /** The dots of the year, for screen readers. */
+    chart: string
     events: string
     eventsOne: string
     people: string
+    peopleOne: string
+    streak: string
     month: string
     day: string
     /** Printed at the foot of the image. */

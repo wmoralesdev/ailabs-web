@@ -5,6 +5,19 @@ import type { WrappedCredits, WrappedData, WrappedEvent } from "./data"
  * data: a regular with fourteen events and a first-timer with one.
  */
 
+/** The regular's events that their most frequent companion also attended. */
+const TWIN = new Set([
+  "01-29",
+  "03-14",
+  "05-16",
+  "08-08",
+  "08-15",
+  "08-29",
+  "10-17",
+  "10-31",
+  "11-21",
+])
+
 const MINE: WrappedEvent[] = (
   [
     ["01-29", "Cursor Meetup", 120, 22],
@@ -27,6 +40,7 @@ const MINE: WrappedEvent[] = (
   name,
   attendees,
   met,
+  twin: TWIN.has(day),
 }))
 
 const COMMUNITY = [
@@ -55,11 +69,11 @@ const year = (mine: WrappedEvent[]) => {
 const REGULAR_CREDITS: WrappedCredits = {
   total: 802,
   tools: [
-    { tool: "buildathon", usd: 550 },
-    { tool: "openai", usd: 150 },
-    { tool: "cursor", usd: 60 },
-    { tool: "elevenlabs", usd: 22 },
-    { tool: "devin", usd: 20 },
+    { tool: "buildathon", usd: 550, n: 1 },
+    { tool: "openai", usd: 150, n: 3 },
+    { tool: "cursor", usd: 60, n: 3 },
+    { tool: "elevenlabs", usd: 22, n: 1 },
+    { tool: "devin", usd: 20, n: 1 },
   ],
 }
 
@@ -70,12 +84,19 @@ export const FIXTURE: WrappedData = {
   people: MINE.reduce((sum, e) => sum + e.met, 0) + 64,
   ahead: 97,
   credits: REGULAR_CREDITS,
+  twin: TWIN.size,
   mine: MINE,
   days: year(MINE),
 }
 
 const ONE: WrappedEvent[] = [
-  { date: "2026-10-17", name: "Codex Hackathon", attendees: 140, met: 139 },
+  {
+    date: "2026-10-17",
+    name: "Codex Hackathon",
+    attendees: 140,
+    met: 139,
+    twin: false,
+  },
 ]
 
 export const FIXTURE_ONE: WrappedData = {
@@ -84,7 +105,8 @@ export const FIXTURE_ONE: WrappedData = {
   events: 1,
   people: 139,
   ahead: 0,
-  credits: { total: 100, tools: [{ tool: "openai", usd: 100 }] },
+  credits: { total: 100, tools: [{ tool: "openai", usd: 100, n: 1 }] },
+  twin: 0,
   mine: ONE,
   days: year(ONE),
 }

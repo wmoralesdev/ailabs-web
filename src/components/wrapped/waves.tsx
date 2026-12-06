@@ -21,6 +21,7 @@ export type Palette = {
 export const PALETTE = {
   cover: { stops: ["#2a1a8f", "#614afc", "#d6cffd"], text: "#c9c0ff" },
   people: { stops: ["#3d27c9", "#a35cff", "#ffd9f6"], text: "#e2c6ff" },
+  twin: { stops: ["#2d1b8a", "#9466ff", "#f7e6ff"], text: "#dfd0ff" },
   month: { stops: ["#1f2a8f", "#5a6bff", "#cfd9ff"], text: "#bcc8ff" },
   streak: { stops: ["#4a1fb0", "#c14dff", "#ffe3f3"], text: "#f0c8ff" },
   day: { stops: ["#1d3a9e", "#4f8bff", "#d4ecff"], text: "#c4dcff" },

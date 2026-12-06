@@ -5,17 +5,19 @@ import { WrappedPage } from "@/components/wrapped/wrapped-page"
 import { isRecapEnabled } from "@/lib/recap-flag"
 import { buildPageMeta } from "@/lib/seo"
 
-type WrappedSearch = { ver?: string; demo?: string }
+type WrappedSearch = { ver?: string; demo?: string; sso?: boolean }
 
 /**
  * `/wrapped`: the signed-in member's year as Wrapped-style stories. Behind
- * the recap flag; `?ver=` opens a story by id and, in
+ * the recap flag; `?ver=` opens a story by id, `?sso` finishes a sign-in
+ * with Google or GitHub and, in
  * `vite dev`, `?demo=` picks who to preview.
  */
 export const Route = createFileRoute("/_site/wrapped")({
   validateSearch: (search: Record<string, unknown>): WrappedSearch => ({
     ver: typeof search.ver === "string" ? search.ver : undefined,
     demo: typeof search.demo === "string" ? search.demo : undefined,
+    sso: search.sso === undefined ? undefined : true,
   }),
   beforeLoad: () => {
     // Hidden until the owner turns on VITE_RECAP_ENABLED.
@@ -40,12 +42,13 @@ export const Route = createFileRoute("/_site/wrapped")({
 
 function WrappedRoute() {
   const { locale, content } = Route.useRouteContext()
-  const { ver, demo } = Route.useSearch()
+  const { ver, demo, sso } = Route.useSearch()
   return (
     <WrappedPage
       locale={locale}
       copy={content.wrapped}
       focus={ver}
+      sso={sso}
       demo={demo}
     />
   )

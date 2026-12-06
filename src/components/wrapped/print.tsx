@@ -38,6 +38,11 @@ export type Print = {
   motion?: "settle" | "grow"
   /** Seconds after the story opens that a dot (in slot pixels) appears. */
   delay?: (x: number, y: number, w: number, h: number) => number
+  /**
+   * Centres the slot on the nearest row of the grid, so a print one cell
+   * tall (a rule) lands on a single row of dots instead of two half rows.
+   */
+  snap?: boolean
 }
 
 type Dot = {
@@ -66,11 +71,16 @@ export type Box = { x: number; y: number; w: number; h: number }
 /** Samples one print's shape, painted in `box`, onto the grid. */
 function sampleBox(
   print: Omit<Print, "slot">,
-  { x: bx, y: by, w: bw, h: bh }: Box,
+  { x: bx, y: top, w: bw, h: bh }: Box,
   seed: number,
   dots: Dot[]
 ) {
   if (bw < 1 || bh < 1) return
+  let by = top
+  if (print.snap) {
+    const mid = top + bh / 2
+    by += (Math.floor(mid / CELL) + 0.5) * CELL - mid
+  }
   const soft = (print.soft ?? 0.8) * CELL
   const pad = Math.ceil(soft * 2.5)
   const scale = 0.5

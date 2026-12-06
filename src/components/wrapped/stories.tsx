@@ -1,11 +1,15 @@
-import { createRef, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
-import { TAU } from "./canvas"
+import { useReducedMotion } from "./canvas"
 import {
   bestStreak,
   busiestMonth,
   capitalize,
   fill,
+  hasMonth,
+  hasStreak,
+  hasTwin,
+  identityOf,
   monthsOf,
   ownedDay,
   summaryFigures,
@@ -13,14 +17,27 @@ import {
   typicalMonth,
   weekdaysOf,
 } from "./data"
-import type { WrappedData } from "./data"
+import type { Formats, WrappedEvent } from "./data"
 import { useEntrance, Words } from "./motion"
 import type { Story, StoryProps } from "./player"
-import { PrintStage, ink, paintText, pill, wedge } from "./print"
+import { PrintStage, paintText, pill } from "./print"
 import type { Print } from "./print"
 import { renderSummary } from "./share-image"
+import {
+  dayAngle,
+  paintFlame,
+  paintRule,
+  paintTear,
+  punchedTicket,
+  roomDots,
+  ruleDelay,
+  ticket,
+  weekWheel,
+  yearDots,
+} from "./shapes"
 import { MarkStage, Sheet, accent, display } from "./sheet"
 import { PALETTE } from "./waves"
+import type { Palette } from "./waves"
 
 /**
  * The `/wrapped` stories, one direction: night, the crossing waves at the
@@ -34,6 +51,34 @@ import { PALETTE } from "./waves"
 const eyebrowClass = "text-[5cqw] leading-tight opacity-90"
 const lineClass =
   "max-w-[78cqw] text-[4.2cqw] leading-snug text-pretty opacity-90"
+const unitClass =
+  "mt-[3.5cqw] text-[5.4cqw] leading-[1.12] font-semibold tracking-[-0.03em] text-balance text-white"
+
+/** A printed number, settling into its slot like the hero mark. */
+const printedNumber = (
+  slot: Print["slot"],
+  text: string,
+  delay = 0.2
+): Print => ({
+  slot,
+  paint: paintText(text),
+  motion: "settle",
+  soft: 1,
+  delay: () => delay,
+})
+
+/** A dotted rule, one row of the grid, running in from the left. */
+const printedRule = (slot: Print["slot"], start: number): Print => ({
+  slot,
+  paint: paintRule,
+  snap: true,
+  soft: 0.3,
+  motion: "grow",
+  delay: ruleDelay(start),
+})
+
+/** One cell tall, so a rule lands on one row of dots. */
+const ruleClass = "h-[8px] w-full"
 
 /* ---------- Portada ---------- */
 
@@ -45,7 +90,6 @@ function Cover({ data, copy }: StoryProps) {
   const headline = data.name
     ? fill(copy.cover.headline, { name: data.name, year })
     : fill(copy.cover.headlineAnon, { year })
-  const lead = copy.cover.lead
   return (
     <Sheet
       palette={PALETTE.cover}
@@ -75,7 +119,7 @@ function Cover({ data, copy }: StoryProps) {
           data-enter
           className="mt-[5cqw] max-w-[76cqw] text-[4.3cqw] leading-snug text-pretty opacity-85"
         >
-          {lead}
+          {copy.cover.lead}
         </p>
       </div>
     </Sheet>
@@ -83,32 +127,6 @@ function Cover({ data, copy }: StoryProps) {
 }
 
 /* ---------- Tus eventos ---------- */
-
-/**
- * A ticket with a notch on each side where its stub tears off, `stub` of
- * the way along its long side.
- */
-function ticket(
-  g: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  { tone = 1, stub = 0.72 } = {}
-) {
-  const notch = Math.min(w, h) * 0.09
-  g.fillStyle = ink(tone)
-  g.beginPath()
-  g.roundRect(0, 0, w, h, Math.min(w, h) * 0.12)
-  g.fill()
-  g.save()
-  g.globalCompositeOperation = "destination-out"
-  for (const end of [0, 1]) {
-    g.beginPath()
-    if (h > w) g.arc(end * w, h * stub, notch, 0, TAU)
-    else g.arc(w * stub, end * h, notch, 0, TAU)
-    g.fill()
-  }
-  g.restore()
-}
 
 /**
  * How many events, printed, over one ticket punched once per event.
@@ -144,47 +162,11 @@ function Events({ data, copy, f }: StoryProps) {
         },
       ]
     }
-    // One ticket for the year, punched once per event in the order they
-    // happened, like a card stamped at every door.
-    const holes = Math.min(data.events, 24)
-    const rows = holes <= 6 ? 1 : holes <= 14 ? 2 : 3
-    const cols = Math.ceil(holes / rows)
-    const body = 0.78
     return [
-      {
-        slot: number,
-        paint: paintText(f.count(data.events)),
-        motion: "settle",
-        soft: 1,
-        delay: () => 0.2,
-      },
+      printedNumber(number, f.count(data.events)),
       {
         slot: hand,
-        paint: (g, w, h) => {
-          ticket(g, w, h, { tone: 0.85, stub: body })
-          const pad = h * 0.16
-          const cw = (w * body - pad * 1.4) / cols
-          const rh = (h - pad * 2) / rows
-          const r = Math.min(cw, rh) * 0.32
-          g.save()
-          g.globalCompositeOperation = "destination-out"
-          for (let i = 0; i < holes; i++) {
-            const row = Math.floor(i / cols)
-            // A short last row sits centred under the others.
-            const inRow = row === rows - 1 ? holes - row * cols : cols
-            const col = i - row * cols + (cols - inRow) / 2
-            g.beginPath()
-            g.arc(
-              pad * 0.7 + cw * (col + 0.5),
-              pad + rh * (row + 0.5),
-              r,
-              0,
-              TAU
-            )
-            g.fill()
-          }
-          g.restore()
-        },
+        paint: punchedTicket(data.events),
         motion: "grow",
         soft: 0.45,
         // The ticket prints from its stub end, the way it is read.
@@ -250,10 +232,7 @@ function Events({ data, copy, f }: StoryProps) {
           aria-hidden="true"
           className="mt-[2cqw] h-[28cqw] w-full"
         />
-        <p
-          className="mt-[3.5cqw] text-[5.4cqw] leading-[1.12] font-semibold tracking-[-0.03em] text-balance text-white"
-          style={display}
-        >
+        <p className={unitClass} style={display}>
           <span className="sr-only">{f.count(data.events)} </span>
           <Words text={fill(copy.events.unit, { year: data.year })} />
         </p>
@@ -273,40 +252,136 @@ function Events({ data, copy, f }: StoryProps) {
 
 /* ---------- Gente ---------- */
 
+/**
+ * The rooms where this person met the most new people, dealt face down
+ * like a pack of cards and turned over one by one. A tap turns one early;
+ * under reduced motion they lie face up from the start.
+ */
+function RoomCards({
+  rooms,
+  palette,
+  copy,
+  f,
+}: {
+  rooms: WrappedEvent[]
+  palette: Palette
+  copy: StoryProps["copy"]
+  f: Formats
+}) {
+  const reduced = useReducedMotion()
+  const [open, setOpen] = useState<boolean[]>(() => rooms.map(() => false))
+  const turn = (i: number) =>
+    setOpen((o) => o.map((v, j) => (j === i ? true : v)))
+  useEffect(() => {
+    if (reduced) {
+      setOpen(rooms.map(() => true))
+      return
+    }
+    const timers = rooms.map((_, i) =>
+      window.setTimeout(() => turn(i), 1700 + i * 700)
+    )
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [rooms, reduced])
+  const hidden = open.some((v) => !v)
+  return (
+    <>
+      <ol className="relative z-[15] mt-[3.4cqw] grid w-full grid-cols-3 gap-[3cqw] [perspective:120cqw]">
+        {rooms.map((room, i) => (
+          <li key={`${room.date}-${room.name}`} data-enter>
+            <button
+              type="button"
+              onClick={() => turn(i)}
+              aria-label={fill(copy.people.card, {
+                event: room.name,
+                date: f.date(room.date),
+                n: f.count(room.met),
+              })}
+              className="relative block aspect-[5/7] w-full cursor-pointer rounded-[2.6cqw] transition-transform duration-700 ease-[cubic-bezier(0.2,0.9,0.25,1.15)] outline-none [transform-style:preserve-3d] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none"
+              style={{ transform: open[i] ? "rotateY(180deg)" : "none" }}
+            >
+              {/* The back: the stock printed in the story's light, the mark in the middle. */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 grid place-items-center overflow-hidden rounded-[2.6cqw] shadow-[0_2cqw_6cqw_-1cqw_rgb(0_0_0/0.7)] [backface-visibility:hidden]"
+                style={{
+                  backgroundColor: "#171127",
+                  backgroundImage: `radial-gradient(circle, ${palette.stops[1]} 1.7px, transparent 2.2px)`,
+                  backgroundSize: "8px 8px",
+                }}
+              >
+                <span className="grid size-[13cqw] place-items-center rounded-full bg-[#09080e]">
+                  <img
+                    src="/brand/ailabs-iso-light.svg"
+                    alt=""
+                    className="h-[7cqw] w-auto"
+                  />
+                </span>
+              </span>
+              {/* The face: how many new people, then where. */}
+              <span
+                className="absolute inset-0 flex [transform:rotateY(180deg)] flex-col justify-between overflow-hidden rounded-[2.6cqw] bg-[#120f1d] p-[2.6cqw] text-left shadow-[0_2cqw_6cqw_-1cqw_rgb(0_0_0/0.7)] [backface-visibility:hidden]"
+                style={{
+                  backgroundImage: `radial-gradient(circle, rgb(255 255 255 / 0.06) 1.2px, transparent 1.6px)`,
+                  backgroundSize: "8px 8px",
+                }}
+              >
+                <span className="block">
+                  <span
+                    className="block text-[7.4cqw] leading-none font-bold tracking-[-0.05em] text-white"
+                    style={display}
+                  >
+                    {room.met === 1
+                      ? copy.people.metOne
+                      : fill(copy.people.met, { n: f.count(room.met) })}
+                  </span>
+                  <span
+                    className="mt-[1cqw] block text-[2.8cqw] leading-tight opacity-80"
+                    style={{ ...accent, color: palette.text }}
+                  >
+                    {copy.people.newFaces}
+                  </span>
+                </span>
+                <span className="block">
+                  <span className="line-clamp-3 text-[3.1cqw] leading-[1.15] font-semibold text-white">
+                    {room.name}
+                  </span>
+                  <span
+                    className="mt-[1cqw] block text-[2.7cqw] opacity-70"
+                    style={{ ...accent, color: palette.text }}
+                  >
+                    {f.stub(room.date)}
+                  </span>
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p
+        aria-hidden="true"
+        className={`mt-[3cqw] text-[3.2cqw] transition-opacity duration-500 ${
+          hidden ? "opacity-60" : "opacity-0"
+        }`}
+        style={accent}
+      >
+        {copy.people.flip}
+      </p>
+    </>
+  )
+}
+
 /** How many people, then the rooms where most of them were new. */
 function People({ data, copy, f }: StoryProps) {
   const scope = useRef<HTMLDivElement>(null)
   const number = useRef<HTMLDivElement>(null)
   const single = data.mine.length === 1 ? data.mine[0] : null
   const rooms = useMemo(() => (single ? [] : topRooms(data)), [data, single])
-  const bars = useMemo(
-    () => rooms.map(() => createRef<HTMLDivElement>()),
-    [rooms]
-  )
   useEntrance(scope)
   const p = PALETTE.people
-  const prints = useMemo<Print[]>(() => {
-    const most = rooms.at(0)?.met ?? 1
-    return [
-      {
-        slot: number,
-        paint: paintText(f.count(data.people)),
-        motion: "settle",
-        soft: 1,
-        delay: () => 0.2,
-      },
-      ...rooms.map((room, i): Print => ({
-        slot: bars[i],
-        paint: (g, w, h) =>
-          pill(g, 0, 0, w * (0.3 + 0.7 * (room.met / most)), h, {
-            tone: 0.85 - i * 0.12,
-          }),
-        motion: "grow",
-        soft: 0.5,
-        delay: (x, _y, w) => 1.1 + i * 0.12 + (x / w) * 0.5,
-      })),
-    ]
-  }, [data, rooms, bars, f])
+  const prints = useMemo<Print[]>(
+    () => [printedNumber(number, f.count(data.people))],
+    [data, f]
+  )
   return (
     <Sheet
       palette={p}
@@ -322,58 +397,94 @@ function People({ data, copy, f }: StoryProps) {
           aria-hidden="true"
           className="mt-[2cqw] h-[26cqw] w-full"
         />
-        <p
-          className="mt-[3.5cqw] text-[5.4cqw] leading-[1.12] font-semibold tracking-[-0.03em] text-balance text-white"
-          style={display}
-        >
+        <p className={unitClass} style={display}>
           <span className="sr-only">{f.count(data.people)} </span>
           <Words
             text={data.people === 1 ? copy.people.lineOne : copy.people.line}
           />
         </p>
-        {single ? (
-          <p data-enter className={`mt-[7cqw] ${lineClass}`}>
-            {fill(copy.people.single, { event: single.name })}
-          </p>
+        {single || rooms.length === 0 ? (
+          single ? (
+            <p data-enter className={`mt-[7cqw] ${lineClass}`}>
+              {fill(copy.people.single, { event: single.name })}
+            </p>
+          ) : null
         ) : (
           <>
             <p
               data-enter
-              className="mt-[6cqw] self-start text-[4cqw] opacity-80"
+              className="mt-[7cqw] text-[4cqw] opacity-80"
               style={accent}
             >
               {copy.people.rooms}
             </p>
-            <ol className="mt-[3cqw] flex w-full flex-col gap-[2.4cqw] text-left">
-              {rooms.map((room, i) => (
-                <li key={`${room.date}-${room.name}`}>
-                  <div className="flex items-baseline justify-between gap-[3cqw]">
-                    <span
-                      data-enter
-                      className="min-w-0 truncate text-[3.8cqw] font-semibold text-white"
-                    >
-                      {room.name}
-                    </span>
-                    <span
-                      data-enter
-                      className="shrink-0 text-[4.2cqw]"
-                      style={accent}
-                    >
-                      {room.met === 1
-                        ? copy.people.metOne
-                        : fill(copy.people.met, { n: f.count(room.met) })}
-                    </span>
-                  </div>
-                  <div
-                    ref={bars[i]}
-                    aria-hidden="true"
-                    className="mt-[1cqw] h-[4cqw] w-full"
-                  />
-                </li>
-              ))}
-            </ol>
+            <RoomCards rooms={rooms} palette={p} copy={copy} f={f} />
           </>
         )}
+      </div>
+    </Sheet>
+  )
+}
+
+/* ---------- Alguien ---------- */
+
+/**
+ * The member who shared the most of this person's rooms, only counted:
+ * how many, then every event of the year as a dot, lit where they were
+ * there too.
+ */
+function Twin({ data, copy, f }: StoryProps) {
+  const scope = useRef<HTMLDivElement>(null)
+  const number = useRef<HTMLDivElement>(null)
+  const dots = useRef<HTMLDivElement>(null)
+  useEntrance(scope)
+  const p = PALETTE.twin
+  const prints = useMemo<Print[]>(() => {
+    const rooms = roomDots(data.mine.map((e) => e.twin))
+    return [
+      printedNumber(number, f.count(data.twin)),
+      {
+        slot: dots,
+        paint: rooms.paint,
+        motion: "grow",
+        soft: 0.4,
+        delay: rooms.delay,
+      },
+    ]
+  }, [data, f])
+  return (
+    <Sheet
+      palette={p}
+      className="justify-center"
+      backdrop={<PrintStage palette={p} prints={prints} calm />}
+    >
+      <div ref={scope} className="contents">
+        <p data-enter className={eyebrowClass} style={accent}>
+          {copy.twin.eyebrow}
+        </p>
+        <div
+          ref={number}
+          aria-hidden="true"
+          className="mt-[2cqw] h-[28cqw] w-full"
+        />
+        <p className={unitClass} style={display}>
+          <span className="sr-only">{f.count(data.twin)} </span>
+          <Words
+            text={fill(copy.twin.unit, { events: f.count(data.events) })}
+          />
+        </p>
+        <div
+          ref={dots}
+          role="img"
+          aria-label={fill(copy.twin.chart, {
+            n: f.count(data.twin),
+            events: f.count(data.events),
+          })}
+          className="mt-[8cqw] h-[34cqw] w-[80cqw]"
+        />
+        <p data-enter className={`mt-[7cqw] ${lineClass}`}>
+          {copy.twin.line}
+        </p>
       </div>
     </Sheet>
   )
@@ -382,41 +493,34 @@ function People({ data, copy, f }: StoryProps) {
 /* ---------- Créditos ---------- */
 
 /**
- * The rough value of the credits taken home, in dollars, then one row per
- * tool it came from: its name, a bar printed to scale and the amount.
+ * The rough value of the credits taken home, printed, then the receipt
+ * behind it: one line per tool with how many events added up to it and
+ * its amount, a dotted rule, the total and the torn edge.
  */
 function Credits({ data, copy, f }: StoryProps) {
   const scope = useRef<HTMLDivElement>(null)
   const number = useRef<HTMLDivElement>(null)
+  const top = useRef<HTMLDivElement>(null)
+  const under = useRef<HTMLDivElement>(null)
+  const tear = useRef<HTMLDivElement>(null)
   const tools = data.credits.tools
-  const bars = useMemo(
-    () => tools.map(() => createRef<HTMLDivElement>()),
-    [tools]
-  )
   useEntrance(scope)
   const p = PALETTE.credits
-  const prints = useMemo<Print[]>(() => {
-    const most = tools.at(0)?.usd ?? 1
-    return [
+  const prints = useMemo<Print[]>(
+    () => [
+      printedNumber(number, f.count(data.credits.total)),
+      printedRule(top, 0.8),
+      printedRule(under, 1.2),
       {
-        slot: number,
-        paint: paintText(f.count(data.credits.total)),
-        motion: "settle",
-        soft: 1,
-        delay: () => 0.2,
-      },
-      ...tools.map((t, i): Print => ({
-        slot: bars[i],
-        paint: (g, w, h) =>
-          pill(g, 0, 0, Math.max(h * 1.4, w * (t.usd / most)), h, {
-            tone: Math.max(0.4, 0.9 - i * 0.08),
-          }),
+        slot: tear,
+        paint: paintTear,
+        soft: 0.3,
         motion: "grow",
-        soft: 0.5,
-        delay: (x, _y, w) => 1 + i * 0.1 + (x / w) * 0.5,
-      })),
-    ]
-  }, [data, tools, bars, f])
+        delay: ruleDelay(1.4),
+      },
+    ],
+    [data, f]
+  )
   return (
     <Sheet
       palette={p}
@@ -430,35 +534,38 @@ function Credits({ data, copy, f }: StoryProps) {
         <div
           ref={number}
           aria-hidden="true"
-          className="mt-[2cqw] h-[28cqw] w-full"
+          className="mt-[2cqw] h-[26cqw] w-full"
         />
-        <p
-          className="mt-[3.5cqw] text-[5.4cqw] leading-[1.12] font-semibold tracking-[-0.03em] text-balance text-white"
-          style={display}
-        >
+        <p className={unitClass} style={display}>
           <span className="sr-only">${f.count(data.credits.total)} </span>
           <Words text={copy.credits.unit} />
         </p>
+        <div
+          ref={top}
+          aria-hidden="true"
+          className={`mt-[6cqw] ${ruleClass}`}
+        />
         <ul
           aria-label={copy.credits.chart}
-          className="mt-[7cqw] flex w-full flex-col gap-[2.6cqw] text-left"
+          className="mt-[2.4cqw] flex w-full flex-col gap-[2cqw] text-left"
         >
-          {tools.map((t, i) => (
-            <li key={t.tool} className="flex items-center gap-[3cqw]">
-              <span
-                data-enter
-                className="w-[29cqw] shrink-0 text-[3.6cqw] leading-tight font-semibold text-white"
-              >
+          {tools.map((t) => (
+            <li
+              key={t.tool}
+              data-enter
+              className="flex items-baseline gap-[3cqw] tabular-nums"
+            >
+              <span className="min-w-0 flex-1 text-[3.8cqw] leading-tight font-semibold text-white">
                 {copy.credits.tools[t.tool]}
               </span>
-              <div
-                ref={bars[i]}
-                aria-hidden="true"
-                className="h-[5.6cqw] min-w-0 flex-1"
-              />
               <span
-                data-enter
-                className="w-[13cqw] shrink-0 text-right text-[4.2cqw]"
+                className="w-[10cqw] shrink-0 text-right text-[3.6cqw] opacity-70"
+                style={accent}
+              >
+                {fill(copy.credits.times, { n: f.count(t.n) })}
+              </span>
+              <span
+                className="w-[17cqw] shrink-0 text-right text-[4cqw]"
                 style={accent}
               >
                 ${f.count(t.usd)}
@@ -466,9 +573,33 @@ function Credits({ data, copy, f }: StoryProps) {
             </li>
           ))}
         </ul>
+        <div
+          ref={under}
+          aria-hidden="true"
+          className={`mt-[2.4cqw] ${ruleClass}`}
+        />
         <p
           data-enter
-          className="mt-[7cqw] max-w-[74cqw] text-[3.4cqw] leading-snug text-pretty opacity-70"
+          className="mt-[2cqw] flex w-full items-baseline justify-between gap-[3cqw] tabular-nums"
+        >
+          <span className="text-left text-[3.8cqw]" style={accent}>
+            {copy.credits.total}
+          </span>
+          <span
+            className="text-[5cqw] font-bold tracking-[-0.04em] text-white"
+            style={display}
+          >
+            ${f.count(data.credits.total)}
+          </span>
+        </p>
+        <div
+          ref={tear}
+          aria-hidden="true"
+          className="mt-[3cqw] h-[24px] w-full"
+        />
+        <p
+          data-enter
+          className="mt-[5cqw] max-w-[74cqw] text-[3.4cqw] leading-snug text-pretty opacity-70"
         >
           {copy.credits.note}
         </p>
@@ -561,20 +692,7 @@ function Month({ data, copy, f }: StoryProps) {
           aria-hidden="true"
           className="mt-[9cqw] h-[62cqw] w-full"
         />
-        <div
-          aria-hidden="true"
-          className="mt-[2.4cqw] grid w-full grid-cols-12 text-[3.6cqw]"
-          style={accent}
-        >
-          {months.map((m) => (
-            <span
-              key={m.month}
-              className={m.month === best.month ? "text-white" : "opacity-55"}
-            >
-              {f.monthLetter(m.month)}
-            </span>
-          ))}
-        </div>
+        <MonthLetters f={f} lit={best.month} className="mt-[2.4cqw]" />
         <ul className="sr-only" aria-label={copy.month.chart}>
           {months.map((m) => (
             <li key={m.month}>
@@ -594,10 +712,32 @@ function Month({ data, copy, f }: StoryProps) {
   )
 }
 
-/* ---------- Tu día ---------- */
+/** The months' initials under a chart of twelve columns. */
+function MonthLetters({
+  f,
+  lit,
+  className,
+}: {
+  f: Formats
+  lit: number | undefined
+  className?: string
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`grid w-full grid-cols-12 text-[3.6cqw] ${className ?? ""}`}
+      style={accent}
+    >
+      {Array.from({ length: 12 }, (_, m) => (
+        <span key={m} className={m === lit ? "text-white" : "opacity-55"}>
+          {f.monthLetter(m)}
+        </span>
+      ))}
+    </div>
+  )
+}
 
-/** Where a weekday's wedge points: Monday at the top, then clockwise. */
-const dayAngle = (day: number) => -Math.PI / 2 + (day * TAU) / 7
+/* ---------- Tu día ---------- */
 
 /**
  * The week as a wheel: one wedge per weekday, as long as this person's
@@ -613,79 +753,25 @@ function Day({ data, copy, f }: StoryProps) {
   const owned = ownedDay(data)
   const prints = useMemo<Print[]>(() => {
     if (!owned) return []
-    const geometry = (w: number, h: number) => {
-      const rim = Math.min(w, h) / 2
-      return { rim, hub: rim * 0.42 }
-    }
-    const half = (TAU / 7) * 0.44
-    const arm = (
-      g: CanvasRenderingContext2D,
-      w: number,
-      h: number,
-      day: number,
-      k: number,
-      style: { tone: number; alpha?: number }
-    ) => {
-      const { rim, hub } = geometry(w, h)
-      const a = dayAngle(day)
-      wedge(
-        g,
-        w / 2,
-        h / 2,
-        hub,
-        hub + (rim - hub) * k,
-        a - half,
-        a + half,
-        style
-      )
-    }
-    const outward = (x: number, y: number, w: number, h: number) => {
-      const dx = x - w / 2
-      const dy = y - h / 2
-      const turn = (Math.atan2(dy, dx) + Math.PI / 2 + TAU) % TAU
-      const day = Math.round(turn / (TAU / 7)) % 7
-      const { rim, hub } = geometry(w, h)
-      return 0.8 + day * 0.08 + ((Math.hypot(dx, dy) - hub) / (rim - hub)) * 0.6
-    }
+    const w = weekWheel(days, owned)
     return [
       {
         slot: wheel,
-        paint: (g, w, h) => {
-          // The whole week, dim, so the lit wedges read as a dial.
-          for (let day = 0; day < 7; day++)
-            arm(g, w, h, day, 1, { tone: 0.28, alpha: 0.4 })
-          for (const d of days) {
-            if (d.mine > 0)
-              arm(g, w, h, d.day, Math.max(0.16, d.mine / owned.mine), {
-                tone: d.day === owned.day ? 1 : 0.5,
-              })
-          }
-        },
+        paint: w.paint,
         motion: "grow",
         soft: 0.45,
-        delay: outward,
+        delay: w.delay,
       },
-      // The owned day glows past its own edge.
       {
         slot: wheel,
-        paint: (g, w, h) =>
-          arm(g, w, h, owned.day, 1, { tone: 0.95, alpha: 0.5 }),
+        paint: w.glow,
         motion: "grow",
         soft: 2.2,
-        delay: (x, y, w, h) => outward(x, y, w, h) + 0.4,
+        delay: (x, y, cw, ch) => w.delay(x, y, cw, ch) + 0.4,
       },
-      // The count for the owned day, in the hub.
       {
         slot: wheel,
-        paint: (g, w, h) => {
-          const { hub } = geometry(w, h)
-          const bw = hub * 1.6
-          const bh = hub * 1.2
-          g.save()
-          g.translate(w / 2 - bw / 2, h / 2 - bh / 2)
-          paintText(String(owned.mine))(g, bw, bh)
-          g.restore()
-        },
+        paint: w.hub,
         motion: "settle",
         soft: 0.6,
         delay: () => 0.3,
@@ -763,34 +849,6 @@ function Day({ data, copy, f }: StoryProps) {
 
 /* ---------- Racha ---------- */
 
-/**
- * A flame drawn for the press, the same on every device (an emoji is not):
- * a tongue with a lick to one side, dim at the tip and brightest in its
- * core.
- */
-function paintFlame(g: CanvasRenderingContext2D, w: number, h: number) {
-  const k = Math.min(w / 100, h / 120)
-  g.save()
-  g.translate((w - 100 * k) / 2, (h - 120 * k) / 2)
-  g.scale(k, k)
-  const glow = g.createRadialGradient(50, 100, 8, 50, 92, 92)
-  glow.addColorStop(0, ink(0.8))
-  glow.addColorStop(1, ink(0.18))
-  g.fillStyle = glow
-  g.fill(
-    new Path2D(
-      "M50 2C58 24 88 40 88 74C88 102 70 120 50 120C30 120 12 102 12 74C12 54 24 42 30 28C34 42 38 48 44 52C42 32 44 16 50 2Z"
-    )
-  )
-  g.fillStyle = ink(1)
-  g.fill(
-    new Path2D(
-      "M50 54C58 68 70 78 70 96C70 110 61 118 50 118C39 118 30 110 30 97C30 84 42 74 50 54Z"
-    )
-  )
-  g.restore()
-}
-
 /** The longest run of weeks in a row, as a flame and its count. */
 function Streak({ data, copy, f }: StoryProps) {
   const scope = useRef<HTMLDivElement>(null)
@@ -809,13 +867,7 @@ function Streak({ data, copy, f }: StoryProps) {
         soft: 0.6,
         delay: () => 0.15,
       },
-      {
-        slot: number,
-        paint: paintText(String(weeks)),
-        motion: "settle",
-        soft: 1,
-        delay: () => 0.45,
-      },
+      printedNumber(number, String(weeks), 0.45),
     ],
     [weeks]
   )
@@ -857,27 +909,49 @@ function Streak({ data, copy, f }: StoryProps) {
 
 /* ---------- Resumen ---------- */
 
-/** The year in four figures: the page people share as an image. */
+/**
+ * The year on one page, the one people share as an image: who this person
+ * was (the first identity that fits), the year in dots (one per event,
+ * stamped in the order they happened) and a ledger of the figures that
+ * had a story of their own.
+ */
 function Summary({ data, copy, f }: StoryProps) {
   const scope = useRef<HTMLDivElement>(null)
-  const slots = useMemo(
-    () => Array.from({ length: 4 }, () => createRef<HTMLDivElement>()),
-    []
-  )
+  const year = useRef<HTMLDivElement>(null)
+  const top = useRef<HTMLDivElement>(null)
+  const under = useRef<HTMLDivElement>(null)
   useEntrance(scope)
   const p = PALETTE.cover
+  const s = copy.summary
   const figures = useMemo(() => summaryFigures(data, copy, f), [data, copy, f])
+  const identity = identityOf(data, copy)
+  const months = useMemo(() => monthsOf(data), [data])
+  const best = hasMonth(data) ? busiestMonth(data)?.month : undefined
+  const dots = useMemo(() => yearDots(data), [data])
   const prints = useMemo<Print[]>(
-    () =>
-      figures.map((fig, i) => ({
-        slot: slots[i],
-        paint: paintText(fig.value, { align: "start" }),
-        motion: "settle",
-        soft: 0.6,
-        delay: () => 0.35 + i * 0.15,
-      })),
-    [figures, slots]
+    () => [
+      {
+        slot: year,
+        paint: dots.paint,
+        motion: "grow",
+        soft: 0.4,
+        delay: dots.delay,
+      },
+      {
+        slot: year,
+        paint: dots.glow,
+        motion: "grow",
+        soft: 1.8,
+        delay: () => dots.done + 0.2,
+      },
+      printedRule(top, 0.5),
+      printedRule(under, 0.7),
+    ],
+    [dots]
   )
+  const byline = data.name
+    ? fill(s.byline, { name: data.name, year: data.year })
+    : fill(s.bylineAnon, { year: data.year })
   return (
     <Sheet
       palette={p}
@@ -885,47 +959,71 @@ function Summary({ data, copy, f }: StoryProps) {
       backdrop={<PrintStage palette={p} prints={prints} calm />}
     >
       <div ref={scope} className="contents">
-        {data.name ? (
-          <p data-enter className="text-[4.6cqw] opacity-85" style={accent}>
-            {data.name}
-          </p>
-        ) : null}
+        <p data-enter className="text-[4.4cqw] opacity-85" style={accent}>
+          {identity ? byline : data.name}
+        </p>
         <h2
-          className="mt-[2.4cqw] text-[8.4cqw] leading-[1.02] font-bold tracking-[-0.05em] text-balance text-white"
+          className="mt-[2cqw] text-[9.6cqw] leading-[1.02] font-bold tracking-[-0.05em] text-balance text-white"
           style={display}
         >
-          <Words text={fill(copy.summary.title, { year: data.year })} />
+          <Words text={identity ?? fill(s.title, { year: data.year })} />
         </h2>
-        <dl className="mt-[8cqw] flex w-full flex-col gap-[4cqw]">
-          {figures.map((fig, i) => (
+        <div
+          ref={year}
+          aria-hidden="true"
+          className="mt-[6cqw] w-full"
+          style={{ height: `${dots.height}cqw` }}
+        />
+        <MonthLetters f={f} lit={best} className="mt-[1.6cqw]" />
+        <ul className="sr-only" aria-label={s.chart}>
+          {months.map((m) => (
+            <li key={m.month}>
+              {fill(copy.month.bar, {
+                month: f.month(m.month),
+                mine: m.mine,
+                all: m.community,
+              })}
+            </li>
+          ))}
+        </ul>
+        <div
+          ref={top}
+          aria-hidden="true"
+          className={`mt-[5cqw] ${ruleClass}`}
+        />
+        <dl className="mt-[1.4cqw] flex w-full flex-col">
+          {figures.map((fig) => (
             <div
               key={fig.label}
-              className="flex flex-row-reverse items-center justify-end gap-[4cqw]"
+              data-enter
+              className="flex items-baseline justify-between gap-[4cqw] py-[1.3cqw]"
             >
               <dt
-                data-enter
-                className="min-w-0 flex-1 text-left text-[4.4cqw] leading-tight opacity-90"
+                className="min-w-0 text-left text-[4cqw] leading-tight opacity-85"
                 style={accent}
               >
                 {fig.label}
               </dt>
-              <dd className="w-[54cqw] shrink-0">
-                <div
-                  ref={slots[i]}
-                  aria-hidden="true"
-                  className="h-[19cqw] w-full"
-                />
-                <span className="sr-only">{fig.value}</span>
+              <dd
+                className="shrink-0 text-right text-[6cqw] leading-none font-bold tracking-[-0.04em] text-white"
+                style={display}
+              >
+                {fig.value}
               </dd>
             </div>
           ))}
         </dl>
+        <div
+          ref={under}
+          aria-hidden="true"
+          className={`mt-[1.4cqw] ${ruleClass}`}
+        />
         <p
           data-enter
-          className="mt-[9cqw] text-[3.8cqw] opacity-70"
+          className="mt-[5cqw] text-[3.6cqw] opacity-70"
           style={accent}
         >
-          {copy.summary.footer}
+          {s.footer}
         </p>
       </div>
     </Sheet>
@@ -934,16 +1032,11 @@ function Summary({ data, copy, f }: StoryProps) {
 
 /* ---------- the list ---------- */
 
-/** Three weeks in a row or more; two is not a streak worth a page. */
-const hasStreak = (data: WrappedData) => (bestStreak(data)?.weeks ?? 0) >= 3
-
-/** A month with two events or more stands out; one event a month does not. */
-const hasMonth = (data: WrappedData) => (busiestMonth(data)?.mine ?? 0) >= 2
-
 export const STORIES: ReadonlyArray<Story> = [
   { id: "portada", Component: Cover },
   { id: "eventos", Component: Events },
   { id: "gente", Component: People, when: (data) => data.people > 0 },
+  { id: "alguien", Component: Twin, when: hasTwin },
   {
     id: "creditos",
     Component: Credits,

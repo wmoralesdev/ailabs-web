@@ -32,6 +32,8 @@ export type Story = {
 const STORY_MS = 8000
 /** A press longer than this pauses instead of turning the page. */
 const HOLD_MS = 220
+/** How far a finger travels sideways, in pixels, before it turns the page. */
+const SWIPE_PX = 48
 
 /**
  * The 9:16 frame the stories and the screens before them share: full
@@ -52,7 +54,7 @@ export function StoryFrame({
         data-wrapped-frame
         aria-roledescription={carousel ? "carrusel" : undefined}
         aria-label={label}
-        className="[container-type:size] relative h-dvh w-screen touch-manipulation overflow-hidden bg-black select-none min-[600px]:aspect-[9/16] min-[600px]:h-[min(100dvh-48px,880px)] min-[600px]:w-auto min-[600px]:rounded-[32px] min-[600px]:shadow-[0_30px_120px_-20px_rgb(0_0_0/0.7)]"
+        className="[container-type:size] relative h-dvh w-screen [touch-action:pan-y_pinch-zoom] overflow-hidden bg-black select-none min-[600px]:aspect-[9/16] min-[600px]:h-[min(100dvh-48px,880px)] min-[600px]:w-auto min-[600px]:rounded-[32px] min-[600px]:shadow-[0_30px_120px_-20px_rgb(0_0_0/0.7)]"
       >
         {children}
       </section>
@@ -74,8 +76,8 @@ export function FrameLockup() {
 /**
  * The `/wrapped` stage: plays the stories this person's year has enough
  * for, with Wrapped-style controls. Tap the right side for the next story
- * and the left for the previous one, hold to pause, or use the arrow keys
- * and space. Under reduced motion nothing advances on its own. `focus`
+ * and the left for the previous one, swipe either way, hold to pause, or
+ * use the arrow keys and space. Under reduced motion nothing advances on its own. `focus`
  * opens a story by id.
  */
 export function WrappedStage({
@@ -132,6 +134,8 @@ function Player({
   const held = useRef(false)
   const holdTimer = useRef(0)
   const fillRef = useRef<HTMLSpanElement>(null)
+  const groupRef = useRef<HTMLDivElement>(null)
+  const swiped = useRef(false)
   const story = stories[index]
 
   const go = useCallback(
@@ -181,6 +185,39 @@ function Player({
     return () => window.removeEventListener("keydown", onKey)
   }, [go])
 
+  // A sideways swipe anywhere on the frame turns the page, like a feed;
+  // the tap that would follow it is ignored.
+  useEffect(() => {
+    const frame = groupRef.current?.closest<HTMLElement>("[data-wrapped-frame]")
+    if (!frame) return
+    let start: { x: number; y: number } | null = null
+    const down = (e: PointerEvent) => {
+      start = { x: e.clientX, y: e.clientY }
+      swiped.current = false
+    }
+    const up = (e: PointerEvent) => {
+      if (!start) return
+      const dx = e.clientX - start.x
+      const dy = e.clientY - start.y
+      start = null
+      if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        swiped.current = true
+        go(dx < 0 ? 1 : -1)
+      }
+    }
+    const cancel = () => {
+      start = null
+    }
+    frame.addEventListener("pointerdown", down)
+    frame.addEventListener("pointerup", up)
+    frame.addEventListener("pointercancel", cancel)
+    return () => {
+      frame.removeEventListener("pointerdown", down)
+      frame.removeEventListener("pointerup", up)
+      frame.removeEventListener("pointercancel", cancel)
+    }
+  }, [go])
+
   // A story shared as an image renders it as soon as it opens, so the
   // share sheet opens on the tap itself (some browsers allow nothing else).
   const [image, setImage] = useState<{ id: string; blob: Blob } | null>(null)
@@ -211,6 +248,10 @@ function Player({
     holding.current = false
   }
   const turn = (delta: number) => {
+    if (swiped.current) {
+      swiped.current = false
+      return
+    }
     if (held.current) {
       held.current = false
       return
@@ -279,6 +320,7 @@ function Player({
     <>
       <div
         key={story.id}
+        ref={groupRef}
         role="group"
         aria-roledescription="historia"
         aria-label={fill(copy.storyOf, {

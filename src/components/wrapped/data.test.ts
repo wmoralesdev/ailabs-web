@@ -11,6 +11,7 @@ import {
   creditsOf,
   fill,
   formats,
+  identityOf,
   ownedDay,
   summaryFigures,
   weekdayOf,
@@ -32,7 +33,14 @@ const year = (dates: string[], extra: Partial<WrappedData> = {}) =>
     people: 40,
     ahead: 80,
     credits: { total: 0, tools: [] },
-    mine: dates.map((date) => ({ date, name: "Lab", attendees: 30, met: 5 })),
+    twin: 0,
+    mine: dates.map((date) => ({
+      date,
+      name: "Lab",
+      attendees: 30,
+      met: 5,
+      twin: false,
+    })),
     days: dates.map((date) => ({ date, mine: true })),
     ...extra,
   }) satisfies WrappedData
@@ -49,32 +57,32 @@ describe("creditsOf", () => {
       attended("Zero to Agent"),
     ])
     expect(credits.tools).toEqual([
-      { tool: "notion", usd: 60 },
-      { tool: "v0", usd: 40 },
-      { tool: "elevenlabs", usd: 22 },
-      { tool: "cursor", usd: 20 },
-      { tool: "devin", usd: 20 },
-      { tool: "grok", usd: 20 },
+      { tool: "notion", usd: 60, n: 1 },
+      { tool: "v0", usd: 40, n: 2 },
+      { tool: "elevenlabs", usd: 22, n: 1 },
+      { tool: "cursor", usd: 20, n: 1 },
+      { tool: "devin", usd: 20, n: 1 },
+      { tool: "grok", usd: 20, n: 1 },
     ])
     expect(credits.total).toBe(182)
   })
 
   it("gives the buildathon's kit in place of anything else that day", () => {
     expect(creditsOf([attended("AI Buildathon", ["CODEX", "CURSOR"])])).toEqual(
-      { total: 550, tools: [{ tool: "buildathon", usd: 550 }] }
+      { total: 550, tools: [{ tool: "buildathon", usd: 550, n: 1 }] }
     )
   })
 
   it("counts Codex and OpenAI as one, at US$50 per pool given", () => {
     expect(creditsOf([attended("Astra Commons", ["CODEX", "OPENAI"])])).toEqual(
-      { total: 100, tools: [{ tool: "openai", usd: 100 }] }
+      { total: 100, tools: [{ tool: "openai", usd: 100, n: 1 }] }
     )
     expect(creditsOf([attended("Codex Hackathon")]).total).toBe(50)
   })
 
   it("falls back to the pools of an event whose name says nothing", () => {
     expect(creditsOf([attended("Cowork", ["CURSOR"])]).tools).toEqual([
-      { tool: "cursor", usd: 20 },
+      { tool: "cursor", usd: 20, n: 1 },
     ])
     expect(creditsOf([attended("She Ships")])).toEqual({ total: 0, tools: [] })
   })
@@ -91,7 +99,7 @@ describe("creditsOf", () => {
     }
     expect(creditsOf([row])).toEqual({
       total: 50,
-      tools: [{ tool: "openai", usd: 50 }],
+      tools: [{ tool: "openai", usd: 50, n: 1 }],
     })
   })
 })
@@ -113,15 +121,26 @@ describe("buildWrapped", () => {
     ],
     rank: { below: 997, members: 1000 },
     credits: [attended("Codex Hackathon")],
+    twin: [{ id: "b" }, { id: "old" }],
   }
   const data = buildWrapped(rows)
 
   it("keeps the year's events in order, with clean names", () => {
     expect(data.events).toBe(2)
     expect(data.mine).toEqual([
-      { date: "2026-02-07", name: "Codex Hackathon", attendees: 90, met: 12 },
-      { date: "2026-03-14", name: "Cowork", attendees: 20, met: 0 },
+      {
+        date: "2026-02-07",
+        name: "Codex Hackathon",
+        attendees: 90,
+        met: 12,
+        twin: false,
+      },
+      { date: "2026-03-14", name: "Cowork", attendees: 20, met: 0, twin: true },
     ])
+  })
+
+  it("counts the shared rooms of the year only, never who", () => {
+    expect(data.twin).toBe(1)
   })
 
   it("greets by first name and ranks down to the percent", () => {
@@ -204,17 +223,24 @@ describe("formats", () => {
 })
 
 describe("summaryFigures", () => {
-  it("prints four figures for a full year", () => {
+  it("keeps the figures that had a story, in order", () => {
     const data = year(["2026-08-08", "2026-08-15", "2026-09-12"])
     expect(summaryFigures(data, en.wrapped, formats("en"))).toEqual([
       { value: "3", label: en.wrapped.summary.events },
       { value: "40", label: en.wrapped.summary.people },
-      { value: "AUG", label: en.wrapped.summary.month },
-      { value: "SAT", label: en.wrapped.summary.day },
+      { value: "Saturday", label: en.wrapped.summary.day },
+      { value: "August", label: en.wrapped.summary.month },
     ])
   })
 
-  it("drops the weekday for a single event", () => {
+  it("adds the streak and stops at four", () => {
+    const data = year(["2026-08-08", "2026-08-15", "2026-08-22", "2026-09-12"])
+    expect(
+      summaryFigures(data, es.wrapped, formats("es")).map((fig) => fig.value)
+    ).toEqual(["4", "40", "3", "sábado"])
+  })
+
+  it("leaves a single event with its count and its people", () => {
     const figures = summaryFigures(
       year(["2026-10-17"]),
       es.wrapped,
@@ -223,7 +249,32 @@ describe("summaryFigures", () => {
     expect(figures.map((fig) => fig.label)).toEqual([
       es.wrapped.summary.eventsOne,
       es.wrapped.summary.people,
-      es.wrapped.summary.month,
     ])
+  })
+})
+
+describe("identityOf", () => {
+  const id = es.wrapped.summary.identity
+
+  it("takes the first identity that fits", () => {
+    expect(identityOf(year(["2026-10-17"]), es.wrapped)).toBe(id.first)
+    expect(
+      identityOf(
+        year(["2026-08-08", "2026-08-15", "2026-08-22", "2026-08-29"]),
+        es.wrapped
+      )
+    ).toBe(id.streak)
+    expect(
+      identityOf(year(["2026-03-07", "2026-08-08", "2026-10-03"]), es.wrapped)
+    ).toBe("Fiel de los sábados")
+    expect(
+      identityOf(year(["2026-03-02", "2026-08-08"], { ahead: 95 }), es.wrapped)
+    ).toBe(id.regular)
+  })
+
+  it("falls back to the plain title", () => {
+    expect(
+      identityOf(year(["2026-03-02", "2026-08-08"]), es.wrapped)
+    ).toBeNull()
   })
 })

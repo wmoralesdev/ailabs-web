@@ -62,7 +62,7 @@ async function loadWrapped(
   year = WRAPPED_YEAR
 ): Promise<WrappedResult> {
   const sql = database()
-  const [person, mine, firsts, people, community, rank, credits] =
+  const [person, mine, firsts, people, community, rank, credits, twin] =
     await sql.transaction(
       [
         sql`select name from recap_people where email = ${email}`,
@@ -130,6 +130,29 @@ async function loadWrapped(
            where a.email = ${email}
              and extract(year from e.start::timestamptz
                          at time zone 'America/El_Salvador') = ${year}`,
+        // The member who shared the most of this person's rooms that year:
+        // only which of this person's events they were at, never who.
+        sql`with mine as (
+            select a.event_id
+              from recap_attendance a
+              join recap_events e on e.id = a.event_id
+             where a.email = ${email} and a.status = 'attended'
+               and extract(year from e.start::timestamptz
+                           at time zone 'America/El_Salvador') = ${year}),
+          twin as (
+            select o.email
+              from mine m
+              join recap_attendance o
+                on o.event_id = m.event_id and o.status = 'attended'
+               and o.email <> ${email}
+             group by o.email
+             order by count(*) desc, o.email
+             limit 1)
+          select m.event_id as id
+            from mine m
+            join recap_attendance o
+              on o.event_id = m.event_id and o.status = 'attended'
+           where o.email = (select email from twin)`,
       ],
       { readOnly: true }
     )
@@ -158,6 +181,7 @@ async function loadWrapped(
         pools: string[]
       }>
     ).map((row) => ({ ...row, codes: row.codes ?? [] })),
+    twin: twin as Array<{ id: string }>,
   })
   return data.events === 0 ? { status: "no_events" } : { status: "ok", data }
 }
