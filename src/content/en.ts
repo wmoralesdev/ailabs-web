@@ -497,7 +497,7 @@ export const en: SiteContent = {
       streak: "weeks in a row",
       month: "my month",
       day: "my day",
-      footer: "ailabs.sv/en/wrapped",
+      footer: "ailabs.sv/wrapped",
       file: "my-{year}-at-ai-labs.png",
     },
   },
