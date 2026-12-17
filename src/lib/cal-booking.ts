@@ -1,3 +1,5 @@
+import { BOOKING_PHONE_DEFAULT_PREFIX } from "@/content/booking"
+
 /**
  * The cal.com event behind `/agendar`, read and booked from the browser. The
  * booker on the page is ours; cal.com stays the calendar of record (conflicts,
@@ -19,7 +21,11 @@ export type BookingRequest = {
   company: string
   /** The option label exactly as the event stores it. */
   topic: string
-  notes?: string
+  /** The role option label exactly as the event stores it (`cargo`). */
+  role: string
+  /** WhatsApp number as typed; sent in E.164 (see `normalizePhone`). */
+  phone: string
+  notes: string
   timeZone: string
   language: "es" | "en"
 }
@@ -33,11 +39,27 @@ export class BookingError extends Error {
   constructor(
     message: string,
     /** The slot is gone or the request was refused; the visitor should pick again. */
-    readonly rejected: boolean
+    readonly rejected: boolean,
+    /** A field cal.com refused, when the message names one we can point at. */
+    readonly field?: "phone"
   ) {
     super(message)
     this.name = "BookingError"
   }
+}
+
+/**
+ * A typed phone number in E.164, which cal.com requires. A number without a
+ * country code is taken as local to `defaultPrefix` when it has eight digits
+ * (El Salvador); any other number is read as already carrying its code.
+ */
+export function normalizePhone(value: string, defaultPrefix: string) {
+  const digits = value.replace(/\D/g, "")
+  if (!digits) return ""
+  if (value.trim().startsWith("+")) return `+${digits}`
+  if (digits.startsWith("00")) return `+${digits.slice(2)}`
+  if (digits.length === 8) return `${defaultPrefix}${digits}`
+  return `+${digits}`
 }
 
 /** Splits `<username>/<event-slug>`. */
@@ -140,11 +162,16 @@ export async function createBooking(
         email: request.email,
         timeZone: request.timeZone,
         language: request.language,
+        phoneNumber: normalizePhone(
+          request.phone,
+          BOOKING_PHONE_DEFAULT_PREFIX
+        ),
       },
       bookingFieldsResponses: {
         empresa: request.company,
         tema: request.topic,
-        ...(request.notes ? { notes: request.notes } : {}),
+        cargo: request.role,
+        notes: request.notes,
       },
     }),
   })
@@ -156,7 +183,11 @@ export async function createBooking(
     const message = String(
       body?.error?.message ?? `Booking failed (${response.status})`
     )
-    throw new BookingError(message, isSlotGone(response.status, message))
+    throw new BookingError(
+      message,
+      isSlotGone(response.status, message),
+      /phone/i.test(message) ? "phone" : undefined
+    )
   }
   return { uid: body.data.uid, start: body.data.start ?? request.start }
 }

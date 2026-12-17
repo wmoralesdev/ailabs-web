@@ -246,7 +246,7 @@ export const en: SiteContent = {
       },
       {
         title: "Tell us about your process",
-        body: "Two questions when you book: what you want to talk about and your company.",
+        body: "A few questions when you book: your company, your role and what to talk about.",
       },
       {
         title: "See you there",
@@ -284,7 +284,19 @@ export const en: SiteContent = {
         capacitacion: "Train my team",
         indeciso: "Not sure yet",
       },
-      notesLabel: "Which process takes up your time? (optional)",
+      roleLabel: "Your role",
+      roles: {
+        owner: "Owner or general manager",
+        manager: "Manager or department head",
+        team: "Part of the team",
+        other: "Other",
+      },
+      phoneLabel: "Your WhatsApp",
+      phonePlaceholder: "+1 555 000 0000",
+      phoneHint: "Include the country code if you are outside El Salvador.",
+      phoneInvalid:
+        "Check the WhatsApp number, with the country code if it is not from El Salvador.",
+      notesLabel: "Which process takes up your time?",
       notesPlaceholder: "Two lines are enough.",
       submit: "Confirm diagnostic",
       submitting: "Booking",

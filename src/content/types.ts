@@ -371,6 +371,20 @@ export type BookerContent = {
     capacitacion: string
     indeciso: string
   }
+  roleLabel: string
+  /** Display labels; the values sent are the event's own option labels. */
+  roles: {
+    owner: string
+    manager: string
+    team: string
+    other: string
+  }
+  phoneLabel: string
+  phonePlaceholder: string
+  /** Under the phone field: a local number needs no country code. */
+  phoneHint: string
+  /** cal.com refused the number. */
+  phoneInvalid: string
   notesLabel: string
   notesPlaceholder: string
   submit: string

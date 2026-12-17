@@ -362,7 +362,7 @@ that opens only the code of this page, large. It is not in the header.
 - Paso 1, título: "Pick a date and time"
 - Paso 1, cuerpo: "Thirty minutes by video call, at the time that works best for you."
 - Paso 2, título: "Tell us about your process"
-- Paso 2, cuerpo: "Two questions when you book: what you want to talk about and your company."
+- Paso 2, cuerpo: "A few questions when you book: your company, your role and what to talk about."
 - Paso 3, título: "See you there"
 - Paso 3, cuerpo: "We send the invitation to your email with the link."
 - Alternativa, título: "Prefer to message us?"
@@ -371,7 +371,7 @@ that opens only the code of this page, large. It is not in the header.
 - Booker, event column: "AI diagnostic", "30 minutes", "Google Meet" and the visitor's time zone ("El Salvador (GMT-6)"); once a time is picked it adds the chosen date and time.
 - Booker, calendar: "Previous month", "Next month", "Available times" (until a day is picked), "Pick a day to see the times.", "No times this month. Try the next one.", "12 h" / "24 h" switch
 - Booker, states: "Loading times", "We could not load the calendar." with "Try again"
-- Booker, form: "Change time", "Your name", "Your email", "Your company", "What would you like to talk about?", "Which process takes up your time? (optional)", "Two lines are enough."
+- Booker, form: "Change time", "Your name", "Your email", "Your company", "Your role" (Owner or general manager, Manager or department head, Part of the team, Other), "Your WhatsApp", "Include the country code if you are outside El Salvador.", "What would you like to talk about?", "Which process takes up your time?", "Two lines are enough."
 - Booker, submit: "Confirm diagnostic", "Booking"; errors "That time is no longer available. Pick another." and "We could not book it. Try again in a moment."
 - Booker, confirmation: "All set, see you there", "We sent the invitation with the video call link to {email}.", "View or change the booking"
 

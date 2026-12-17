@@ -362,7 +362,7 @@ que abre solo el código de esta página, grande. No aparece en el header.
 - Paso 1, título: "Elegí fecha y hora"
 - Paso 1, cuerpo: "Treinta minutos por videollamada, en el horario que te quede mejor."
 - Paso 2, título: "Contanos tu proceso"
-- Paso 2, cuerpo: "Dos preguntas al reservar: de qué querés hablar y tu empresa."
+- Paso 2, cuerpo: "Unas preguntas al reservar: tu empresa, tu cargo y de qué querés hablar."
 - Paso 3, título: "Nos vemos"
 - Paso 3, cuerpo: "Te mandamos la invitación al correo con el enlace."
 - Alternativa, título: "¿Preferís escribir?"
@@ -371,7 +371,7 @@ que abre solo el código de esta página, grande. No aparece en el header.
 - Agenda, columna del evento: "Diagnóstico de IA", "30 minutos", "Google Meet" y la zona horaria del visitante ("El Salvador (GMT-6)"); al elegir horario suma la fecha y la hora elegidas.
 - Agenda, calendario: "Mes anterior", "Mes siguiente", "Horarios disponibles" (hasta elegir un día), "Elegí un día para ver los horarios.", "No hay horarios este mes. Probá con el siguiente.", selector "12 h" / "24 h"
 - Agenda, estados: "Cargando horarios", "No pudimos cargar la agenda." con "Intentar de nuevo"
-- Agenda, formulario: "Cambiar horario", "Tu nombre", "Tu correo", "Tu empresa", "¿Sobre qué querés hablar?", "¿Qué proceso te quita tiempo? (opcional)", "Dos líneas alcanzan."
+- Agenda, formulario: "Cambiar horario", "Tu nombre", "Tu correo", "Tu empresa", "Tu cargo" (Dueño o gerente general, Gerente o jefe de área, Parte del equipo, Otro), "Tu WhatsApp", "Si estás fuera de El Salvador, agregá el código de país.", "¿Sobre qué querés hablar?", "¿Qué proceso te quita tiempo?", "Dos líneas alcanzan."
 - Agenda, envío: "Confirmar diagnóstico", "Reservando"; errores "Ese horario ya no está disponible. Elegí otro." y "No pudimos reservar. Probá de nuevo en un momento."
 - Agenda, confirmación: "Listo, te esperamos", "Te mandamos la invitación con el enlace de la videollamada a {correo}.", "Ver o cambiar la reserva"
 

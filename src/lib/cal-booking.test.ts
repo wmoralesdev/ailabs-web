@@ -8,6 +8,7 @@ import {
   fetchSlots,
   isSlotGone,
   monthRange,
+  normalizePhone,
   parseCalLink,
 } from "./cal-booking"
 
@@ -121,7 +122,9 @@ describe("createBooking", () => {
     email: "ana@empresa.com",
     company: "Empresa",
     topic: "Capacitar a mi equipo",
-    notes: "",
+    role: "Dueño o gerente general",
+    phone: "7000 0000",
+    notes: "Las cotizaciones por WhatsApp",
     timeZone: "America/El_Salvador",
     language: "es" as const,
   }
@@ -151,10 +154,13 @@ describe("createBooking", () => {
         email: "ana@empresa.com",
         timeZone: "America/El_Salvador",
         language: "es",
+        phoneNumber: "+50370000000",
       },
       bookingFieldsResponses: {
         empresa: "Empresa",
         tema: "Capacitar a mi equipo",
+        cargo: "Dueño o gerente general",
+        notes: "Las cotizaciones por WhatsApp",
       },
     })
   })
@@ -209,5 +215,50 @@ describe("createBooking", () => {
     )
     expect(failure).toBeInstanceOf(BookingError)
     expect((failure as BookingError).rejected).toBe(false)
+  })
+})
+
+describe("normalizePhone", () => {
+  it("writes the number in E.164, local numbers in El Salvador", () => {
+    expect(normalizePhone("7000 0000", "+503")).toBe("+50370000000")
+    expect(normalizePhone("7000-0000", "+503")).toBe("+50370000000")
+    expect(normalizePhone("+503 7000 0000", "+503")).toBe("+50370000000")
+    expect(normalizePhone("+1 (555) 000-0000", "+503")).toBe("+15550000000")
+    expect(normalizePhone("0034 600 000 000", "+503")).toBe("+34600000000")
+    expect(normalizePhone("15550000000", "+503")).toBe("+15550000000")
+    expect(normalizePhone("  ", "+503")).toBe("")
+  })
+})
+
+describe("createBooking phone refusal", () => {
+  it("points at the phone when cal.com refuses the number", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            status: "error",
+            error: {
+              message: "responses - {attendeePhoneNumber}invalid_number,",
+            },
+          },
+          { status: 400 }
+        )
+      )
+    )
+    await expect(
+      createBooking("walter-ailabs/diagnostico", {
+        start: "2026-11-02T09:00:00.000-06:00",
+        name: "Ana",
+        email: "ana@empresa.com",
+        company: "Empresa",
+        topic: "Todavía no sé",
+        role: "Otro",
+        phone: "7000",
+        notes: "n",
+        timeZone: "UTC",
+        language: "es",
+      })
+    ).rejects.toMatchObject({ rejected: false, field: "phone" })
   })
 })

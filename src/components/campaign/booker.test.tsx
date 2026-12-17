@@ -78,6 +78,12 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(copy.nameLabel), "Ana Pérez")
   await user.type(screen.getByLabelText(copy.emailLabel), "ana@empresa.com")
   await user.type(screen.getByLabelText(copy.companyLabel), "Empresa")
+  await user.type(screen.getByLabelText(copy.phoneLabel), "7000 0000")
+  await user.click(screen.getByRole("radio", { name: copy.roles.owner }))
+  await user.type(
+    screen.getByLabelText(copy.notesLabel),
+    "Las cotizaciones por WhatsApp"
+  )
 }
 
 describe("Booker", () => {
@@ -113,6 +119,11 @@ describe("Booker", () => {
     expect(body.bookingFieldsResponses.tema).toBe(
       "Consultoría: saber por dónde empezar con IA"
     )
+    expect(body.bookingFieldsResponses.cargo).toBe("Dueño o gerente general")
+    expect(body.bookingFieldsResponses.notes).toBe(
+      "Las cotizaciones por WhatsApp"
+    )
+    expect(body.attendee.phoneNumber).toBe("+50370000000")
   })
 
   it("goes back to fresh times when the slot was taken", async () => {

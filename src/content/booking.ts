@@ -37,6 +37,23 @@ export const BOOKING_TOPIC_OPTIONS = [
   { key: "indeciso", value: BOOKING_TOPIC_UNSURE },
 ] as const
 
+/**
+ * The event's "Tu cargo" question (`cargo`). Values are the option labels
+ * exactly as cal.com stores them; the booker shows its own translation.
+ * Change them together with the event.
+ */
+export const BOOKING_ROLE_OPTIONS = [
+  { key: "owner", value: "Dueño o gerente general" },
+  { key: "manager", value: "Gerente o jefe de área" },
+  { key: "team", value: "Parte del equipo" },
+  { key: "other", value: "Otro" },
+] as const
+
+export type BookingRole = (typeof BOOKING_ROLE_OPTIONS)[number]["key"]
+
+/** Country code added to a local number typed without one. */
+export const BOOKING_PHONE_DEFAULT_PREFIX = "+503"
+
 /** Query parameter on `/agendar` and booking-field slug on cal.com. */
 export const BOOKING_TOPIC_FIELD = "tema"
 

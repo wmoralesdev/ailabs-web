@@ -20,7 +20,7 @@ import { Eyebrow } from "@/components/ui/eyebrow"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { BookerContent, Locale } from "@/content"
-import { BOOKING_TOPIC_OPTIONS } from "@/content/booking"
+import { BOOKING_ROLE_OPTIONS, BOOKING_TOPIC_OPTIONS } from "@/content/booking"
 import type { BookingTopic } from "@/content/booking"
 import {
   BookingError,
@@ -781,7 +781,9 @@ function BookingForm({
 }: BookingFormProps) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState("")
+  const [phoneError, setPhoneError] = useState("")
   const nameRef = useRef<HTMLInputElement>(null)
+  const phoneRef = useRef<HTMLInputElement>(null)
 
   // The time the visitor clicked is gone from the page; continue in the form.
   useEffect(() => {
@@ -795,6 +797,7 @@ function BookingForm({
     const text = (name: string) => String(data.get(name) ?? "").trim()
     setSubmitting(true)
     setError("")
+    setPhoneError("")
     try {
       const result = await createBooking(calLink, {
         start: slot,
@@ -802,6 +805,8 @@ function BookingForm({
         email: text("email"),
         company: text("company"),
         topic: text("topic"),
+        role: text("role"),
+        phone: text("phone"),
         notes: text("notes"),
         timeZone,
         language: locale,
@@ -810,6 +815,12 @@ function BookingForm({
     } catch (failure) {
       if (failure instanceof BookingError && failure.rejected) {
         onRejected()
+        return
+      }
+      if (failure instanceof BookingError && failure.field === "phone") {
+        setPhoneError(copy.phoneInvalid)
+        setSubmitting(false)
+        phoneRef.current?.focus()
         return
       }
       setError(copy.failed)
@@ -850,54 +861,81 @@ function BookingForm({
         </label>
       </div>
 
-      <label className="flex flex-col gap-1.5 text-small font-semibold">
-        {copy.companyLabel}
-        <Input
-          name="company"
-          size="xl"
-          required
-          className={fieldClassName}
-          autoComplete="organization"
-          placeholder={copy.companyPlaceholder}
-        />
-      </label>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-small font-semibold">
-          {copy.topicLabel}
-        </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {BOOKING_TOPIC_OPTIONS.map((option) => (
-            <label
-              key={option.key}
-              className={cn(
-                "relative flex min-h-11 cursor-pointer items-center rounded-xl border border-input px-3 py-2 text-small transition-colors",
-                "hover:border-foreground/40 has-checked:border-purple-ink has-checked:font-semibold has-checked:ring-1 has-checked:ring-purple-ink has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
-              )}
-            >
-              {/*
-                Visually hidden but laid over its card, so the browser's
-                "pick one" bubble points at the options.
-              */}
-              <input
-                type="radio"
-                name="topic"
-                value={option.value}
-                required
-                defaultChecked={topic === option.key}
-                className="absolute inset-0 size-full cursor-pointer opacity-0"
-              />
-              {copy.topics[option.key]}
-            </label>
-          ))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5 text-small font-semibold">
+          {copy.companyLabel}
+          <Input
+            name="company"
+            size="xl"
+            required
+            className={fieldClassName}
+            autoComplete="organization"
+            placeholder={copy.companyPlaceholder}
+          />
+        </label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="booker-phone" className="text-small font-semibold">
+            {copy.phoneLabel}
+          </label>
+          <Input
+            ref={phoneRef}
+            id="booker-phone"
+            name="phone"
+            type="tel"
+            size="xl"
+            required
+            // Digits, spaces and the usual separators, eight characters or
+            // more. Browsers compile `pattern` with the `v` flag, which wants
+            // every punctuator in a class escaped.
+            pattern={String.raw`\+?[0-9][0-9 \(\)\.\-]{6,}[0-9]`}
+            className={fieldClassName}
+            autoComplete="tel"
+            inputMode="tel"
+            placeholder={copy.phonePlaceholder}
+            aria-invalid={phoneError ? true : undefined}
+            aria-describedby="booker-phone-hint"
+            onInput={() => setPhoneError("")}
+          />
+          <p
+            id="booker-phone-hint"
+            className={cn(
+              "text-small",
+              phoneError
+                ? "font-semibold text-destructive"
+                : "text-muted-foreground"
+            )}
+          >
+            {phoneError || copy.phoneHint}
+          </p>
         </div>
-      </fieldset>
+      </div>
+
+      <ChoiceCards
+        legend={copy.roleLabel}
+        name="role"
+        options={BOOKING_ROLE_OPTIONS.map((option) => ({
+          value: option.value,
+          label: copy.roles[option.key],
+        }))}
+      />
+
+      <ChoiceCards
+        legend={copy.topicLabel}
+        name="topic"
+        options={BOOKING_TOPIC_OPTIONS.map((option) => ({
+          value: option.value,
+          label: copy.topics[option.key],
+          checked: topic === option.key,
+        }))}
+      />
 
       <label className="flex flex-col gap-1.5 text-small font-semibold">
         {copy.notesLabel}
         <Textarea
           name="notes"
           size="xl"
+          required
+          maxLength={1000}
           className={fieldClassName}
           placeholder={copy.notesPlaceholder}
         />
@@ -930,6 +968,46 @@ function BookingForm({
         </button>
       </div>
     </form>
+  )
+}
+
+type ChoiceCardsProps = {
+  legend: string
+  name: string
+  options: Array<{ value: string; label: string; checked?: boolean }>
+}
+
+/** One required pick among a few options, as cards in two columns. */
+function ChoiceCards({ legend, name, options }: ChoiceCardsProps) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-small font-semibold">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={cn(
+              "relative flex min-h-11 cursor-pointer items-center rounded-xl border border-input px-3 py-2 text-small transition-colors",
+              "hover:border-foreground/40 has-checked:border-purple-ink has-checked:font-semibold has-checked:ring-1 has-checked:ring-purple-ink has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
+            )}
+          >
+            {/*
+              Visually hidden but laid over its card, so the browser's
+              "pick one" bubble points at the options.
+            */}
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              required
+              defaultChecked={option.checked}
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 

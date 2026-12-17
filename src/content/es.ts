@@ -250,7 +250,7 @@ export const es: SiteContent = {
       },
       {
         title: "Contanos tu proceso",
-        body: "Dos preguntas al reservar: de qué querés hablar y tu empresa.",
+        body: "Unas preguntas al reservar: tu empresa, tu cargo y de qué querés hablar.",
       },
       {
         title: "Nos vemos",
@@ -288,7 +288,19 @@ export const es: SiteContent = {
         capacitacion: "Capacitar a mi equipo",
         indeciso: "Todavía no sé",
       },
-      notesLabel: "¿Qué proceso te quita tiempo? (opcional)",
+      roleLabel: "Tu cargo",
+      roles: {
+        owner: "Dueño o gerente general",
+        manager: "Gerente o jefe de área",
+        team: "Parte del equipo",
+        other: "Otro",
+      },
+      phoneLabel: "Tu WhatsApp",
+      phonePlaceholder: "7000 0000",
+      phoneHint: "Si estás fuera de El Salvador, agregá el código de país.",
+      phoneInvalid:
+        "Revisá el número de WhatsApp, con código de país si no es de El Salvador.",
+      notesLabel: "¿Qué proceso te quita tiempo?",
       notesPlaceholder: "Dos líneas alcanzan.",
       submit: "Confirmar diagnóstico",
       submitting: "Reservando",
