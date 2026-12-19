@@ -187,13 +187,7 @@ function collect(content: SiteContent): {
   )
   add("booking.headline", booking.headline, BUDGET.h1)
   add("booking.body", booking.body, BUDGET.lead)
-  booking.steps.forEach((step, i) =>
-    add(`booking.steps[${i}].body`, step.body, BUDGET.stepBody)
-  )
-  group(
-    "booking.steps[].body",
-    booking.steps.map((step) => step.body)
-  )
+  add("booking.booker.submitNote", booking.booker.submitNote, BUDGET.cardLine)
 
   add("brand.metaTitle", brand.metaTitle, BUDGET.metaTitle)
   add("brand.metaDescription", brand.metaDescription, BUDGET.metaDescription)

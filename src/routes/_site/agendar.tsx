@@ -3,8 +3,6 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, useSearch } from "@tanstack/react-router"
 
 import { Booker } from "@/components/campaign/booker"
-import { CampaignFactRow } from "@/components/campaign/campaign-fact-row"
-import { homePillClassName } from "@/components/home/home-styles"
 import { Eyebrow } from "@/components/ui/eyebrow"
 import {
   BOOKING_CAL_LINK,
@@ -15,7 +13,6 @@ import {
 import type { BookingTopic } from "@/content/booking"
 import { useLocaleContext } from "@/lib/locale-context"
 import { brandedTitle, buildPageMeta } from "@/lib/seo"
-import { cn } from "@/lib/utils"
 
 /** `?tema=` names the service page the visitor came from; anything else is dropped. */
 type BookingSearch = { tema?: BookingTopic }
@@ -54,77 +51,87 @@ function WhatsAppMark({ className }: { className?: string }) {
 }
 
 /**
- * Booking page, cal.com's own page recreated: one viewport with the booker
- * centred in it, carrying the page's H1 in its event column like cal.com's
- * title, and the three steps at the foot.
- * Our booker sits over the cal.com event. A service page arrives with
- * `?tema=` and the topic question comes preselected. While `BOOKING_CAL_LINK`
- * is empty the page says the calendar is about to open, and the WhatsApp
- * button appears only once a business number exists.
+ * Booking page: our booker over the cal.com event, one screen from `lg` with
+ * the title, the days and the times at the left and the chosen day printed as
+ * a poster at the right. A service page arrives with `?tema=` and the topic
+ * question comes preselected. While
+ * `BOOKING_CAL_LINK` is empty the page says the calendar is about to open,
+ * and the WhatsApp link appears only once a business number exists.
  */
 export function BookingPage() {
   const { locale, content } = useLocaleContext()
   const { booking } = content
   const { tema } = useSearch({ strict: false })
 
+  const whatsapp = WHATSAPP_URL ? (
+    <a
+      href={WHATSAPP_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-action"
+    >
+      <WhatsAppMark className="size-4 shrink-0" />
+      {booking.whatsappCta}
+      <HugeiconsIcon
+        icon={ArrowRight01Icon}
+        strokeWidth={2}
+        className="size-4"
+      />
+    </a>
+  ) : null
+
+  if (BOOKING_CAL_LINK) {
+    return (
+      <div className="bg-background text-foreground">
+        <Booker
+          calLink={BOOKING_CAL_LINK}
+          topic={tema}
+          locale={locale}
+          copy={booking.booker}
+          title={booking.embedTitle}
+          headline={booking.headline}
+          lead={booking.body}
+          aside={
+            whatsapp ? (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
+                {booking.altTitle}
+                {whatsapp}
+              </p>
+            ) : null
+          }
+        />
+      </div>
+    )
+  }
+
   return (
     <section className="hero-screen flex flex-col bg-background text-foreground">
       <div className="page-gutter mx-auto flex w-full max-w-[65rem] flex-1 flex-col gap-8 py-8 lg:py-10">
         <div className="my-auto flex flex-col gap-8">
-          {BOOKING_CAL_LINK ? (
-            <Booker
-              calLink={BOOKING_CAL_LINK}
-              topic={tema}
-              locale={locale}
-              copy={booking.booker}
-              title={booking.embedTitle}
-              headline={booking.headline}
-              lead={booking.body}
-            />
-          ) : (
-            <>
-              <header className="flex flex-col items-start gap-3">
-                <Eyebrow>{booking.label}</Eyebrow>
-                <h1 className="display text-3xl text-balance sm:text-4xl md:text-5xl">
-                  {booking.headline}
-                </h1>
-                <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-                  {booking.body}
-                </p>
-              </header>
-              <p className="rounded-2xl border border-border bg-surface px-5 py-4 text-small text-muted-foreground">
-                {booking.embedPending}
-              </p>
-            </>
-          )}
-
-          {WHATSAPP_URL ? (
+          <header className="flex flex-col items-start gap-3">
+            <Eyebrow>{booking.label}</Eyebrow>
+            <h1 className="display text-3xl text-balance sm:text-4xl md:text-5xl">
+              {booking.headline}
+            </h1>
+            <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              {booking.body}
+            </p>
+          </header>
+          <p className="rounded-2xl border border-border bg-surface px-5 py-4 text-small text-muted-foreground">
+            {booking.embedPending}
+          </p>
+          {whatsapp ? (
             <div className="flex flex-col gap-3">
               <p className="text-small font-semibold text-muted-foreground">
                 {booking.altTitle}
               </p>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(homePillClassName, "w-fit gap-2.5")}
-              >
-                <WhatsAppMark className="size-5 shrink-0" />
-                {booking.whatsappCta}
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  strokeWidth={2}
-                  className="size-4 shrink-0 opacity-80"
-                />
-              </a>
+              {whatsapp}
               <p className="text-small text-muted-foreground">
                 {booking.whatsappHint}
               </p>
             </div>
           ) : null}
         </div>
-
-        <CampaignFactRow label={booking.stepsLabel} steps={booking.steps} />
       </div>
     </section>
   )

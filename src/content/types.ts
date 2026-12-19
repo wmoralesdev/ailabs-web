@@ -328,28 +328,22 @@ export type CommunityContent = {
   qrTitle: string
 }
 
-export type BookingStep = {
-  title: string
-  body: string
-}
-
 /** Labels of the booker: calendar, times, the short form and its outcomes. */
 export type BookerContent = {
-  previousMonth: string
-  nextMonth: string
-  /** Event name on the info column. */
-  eventTitle: string
+  previousWeeks: string
+  nextWeeks: string
   durationLabel: string
   locationLabel: string
   /** Heading of the times column before a day is picked. */
   timesTitle: string
-  /** Accessible name of the 12 h / 24 h switch. */
-  hourFormatLabel: string
-  hour12Label: string
-  hour24Label: string
+  /** Headings of the times, which read without a. m. or p. m. under them. */
+  dayParts: {
+    morning: string
+    afternoon: string
+    evening: string
+  }
   loading: string
-  /** The visitor has not picked a day yet. */
-  pickDay: string
+  /** None of the weeks on screen has times. */
   noTimes: string
   /** Label before the visitor's time zone, e.g. "Horarios en". */
   timeZoneLabel: string
@@ -357,6 +351,8 @@ export type BookerContent = {
   retry: string
   /** Back from the form to the calendar. */
   changeTime: string
+  /** Heading of the form, once a time is picked. */
+  formTitle: string
   nameLabel: string
   namePlaceholder: string
   emailLabel: string
@@ -389,6 +385,12 @@ export type BookerContent = {
   notesPlaceholder: string
   submit: string
   submitting: string
+  /** Beside the submit button: what happens next. */
+  submitNote: string
+  /** Under a field or a question that was left empty. */
+  missingField: string
+  missingChoice: string
+  emailInvalid: string
   /** The slot was taken or the request was refused. */
   rejected: string
   /** Network or server failure. */
@@ -408,8 +410,6 @@ export type BookingContent = {
   label: string
   headline: string
   body: string
-  stepsLabel: string
-  steps: readonly [BookingStep, BookingStep, BookingStep]
   /** Accessible name of the booker region. */
   embedTitle: string
   booker: BookerContent

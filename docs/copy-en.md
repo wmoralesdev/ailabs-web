@@ -359,20 +359,14 @@ that opens only the code of this page, large. It is not in the header.
 - Label: "Booking"
 - H1: "Book a 30-minute diagnostic"
 - Lead: "Tell us which process takes up your time. You leave the session with a concrete recommendation, whether you hire us or not."
-- Paso 1, título: "Pick a date and time"
-- Paso 1, cuerpo: "Thirty minutes by video call, at the time that works best for you."
-- Paso 2, título: "Tell us about your process"
-- Paso 2, cuerpo: "A few questions when you book: your company, your role and what to talk about."
-- Paso 3, título: "See you there"
-- Paso 3, cuerpo: "We send the invitation to your email with the link."
 - Alternativa, título: "Prefer to message us?"
 - Alternativa, CTA: "Message us on WhatsApp" `[optional: only if there is a business number]`
 - Own booker over cal.com `walter-ailabs/diagnostico` (`BOOKING_CAL_LINK`), one event for the three offers: times come from the public cal.com API and the booking goes back to it, which sends the invitation. No iframe, nothing stored on the site. Topic question "¿Sobre qué querés hablar?" with the options Automatizar un proceso o construir software / Consultoría: saber por dónde empezar con IA / Capacitar a mi equipo / Todavía no sé (cal.com stores the Spanish text); `?tema=automatizacion|consultoria|capacitacion` from each service page preselects it.
-- Booker, event column: "AI diagnostic", "30 minutes", "Google Meet" and the visitor's time zone ("El Salvador (GMT-6)"); once a time is picked it adds the chosen date and time.
-- Booker, calendar: "Previous month", "Next month", "Available times" (until a day is picked), "Pick a day to see the times.", "No times this month. Try the next one.", "12 h" / "24 h" switch
+- Booker, poster: the chosen day printed as halftone between the weekday and the month ("Monday", 21, "December"), with "30 minutes" and "Google Meet" at the foot; once a time is picked it adds the time.
+- Booker, calendar: "Previous weeks", "Next weeks", "Available times" (until there is a day), "Morning", "Afternoon", "Evening", "Times in" and the visitor's time zone ("El Salvador (GMT-6)"), "No times in these weeks. Try the next ones."
 - Booker, states: "Loading times", "We could not load the calendar." with "Try again"
-- Booker, form: "Change time", "Your name", "Your email", "Your company", "Your role" (Owner or general manager, Manager or department head, Part of the team, Other), "Your WhatsApp", "Include the country code if you are outside El Salvador.", "What would you like to talk about?", "Which process takes up your time?", "Two lines are enough."
-- Booker, submit: "Confirm diagnostic", "Booking"; errors "That time is no longer available. Pick another." and "We could not book it. Try again in a moment."
+- Booker, form: "Change time", heading "Tell us about your process", "Your name", "Your email", "Your company", "Your role" (Owner or general manager, Manager or department head, Part of the team, Other), "Your WhatsApp", "Include the country code if you are outside El Salvador.", "What would you like to talk about?", "Which process takes up your time?", "Two lines are enough."
+- Booker, submit: "Confirm diagnostic", "Booking", "We send the invitation to your email with the link."; errors "This is missing.", "Pick an option.", "Check the email address.", "That time is no longer available. Pick another." and "We could not book it. Try again in a moment."
 - Booker, confirmation: "All set, see you there", "We sent the invitation with the video call link to {email}.", "View or change the booking"
 
 ## Brand `/brand`

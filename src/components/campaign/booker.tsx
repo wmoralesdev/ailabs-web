@@ -1,44 +1,36 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import type { CSSProperties, FormEvent, ReactNode, RefObject } from "react"
-import { HugeiconsIcon } from "@hugeicons/react"
-import type { IconSvgElement } from "@hugeicons/react"
-import {
-  ArrowLeft01Icon,
-  Calendar03Icon,
-  Clock01Icon,
-  Globe02Icon,
-  Tick02Icon,
-  Video01Icon,
-} from "@hugeicons/core-free-icons"
-// DayPicker's own locales carry its translated labels ("Hoy", "seleccionado").
-import { enUS } from "react-day-picker/locale/en-US"
-import { es } from "react-day-picker/locale/es"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import type { ReactNode, RefObject } from "react"
 
-import { HalftoneCanvas } from "@/components/halftone/halftone-canvas"
-import { Calendar } from "@/components/ui/calendar"
-import { Eyebrow } from "@/components/ui/eyebrow"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { BookingDays } from "@/components/campaign/booking-days"
+import { BookingForm } from "@/components/campaign/booking-form"
+import { BookingPoster } from "@/components/campaign/booking-poster"
 import type { BookerContent, Locale } from "@/content"
-import { BOOKING_ROLE_OPTIONS, BOOKING_TOPIC_OPTIONS } from "@/content/booking"
 import type { BookingTopic } from "@/content/booking"
+import { fullTime, longDate, shortTime, zoneLabel } from "@/lib/booking-format"
 import {
-  BookingError,
-  createBooking,
-  dateFromKey,
-  dayKey,
-  fetchSlots,
-} from "@/lib/cal-booking"
+  addDays,
+  firstOfMonth,
+  groupByDayPart,
+  mondayOf,
+  monthFromId,
+  monthId,
+  weeksFrom,
+} from "@/lib/booking-weeks"
+import { dateFromKey, dayKey, fetchSlots } from "@/lib/cal-booking"
 import type { BookingResult, SlotsByDay } from "@/lib/cal-booking"
+import { useHomeEntrance } from "@/lib/home-motion"
 import { cn } from "@/lib/utils"
 
 /** How many months past this one the calendar lets the visitor browse. */
 const MONTHS_AHEAD = 3
 
-type MonthState =
-  | { status: "loading" }
-  | { status: "ready"; days: SlotsByDay }
-  | { status: "error" }
+/** Weeks on screen: four beside the times, three over them on a phone. */
+const WEEKS = { wide: 4, narrow: 3 }
+
+/** From `md` the times stand beside the days. */
+const SIDE_BY_SIDE = "(min-width: 48rem)"
+
+type MonthState = { status: "ready"; days: SlotsByDay } | { status: "error" }
 
 type Step = "pick" | "form" | "done"
 
@@ -51,75 +43,98 @@ type BookerProps = {
   copy: BookerContent
   /** Accessible name of the booker region. */
   title: string
-  /** The page's H1 and lead, in the event column like cal.com's title. */
+  /** The page's H1 and lead, over the calendar. */
   headline: string
   lead: string
+  /** Another way to reach us, under the times. */
+  aside?: ReactNode
 }
 
-function monthId(month: Date) {
-  return `${month.getFullYear()}-${month.getMonth()}`
+/** Whether a media query matches; false on the server and before mount. */
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(false)
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return
+    const media = window.matchMedia(query)
+    const sync = () => setMatches(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [query])
+
+  return matches
 }
 
-function monthFromId(id: string) {
-  const [year, month] = id.split("-").map(Number)
-  return new Date(year, month, 1)
-}
+/**
+ * The months the visitor has asked for, each with its own answer. A month is
+ * asked for once; `refresh` asks again for the ones on screen and keeps the
+ * times already shown until the new ones arrive.
+ */
+function useSlots(
+  calLink: string,
+  timeZone: string | undefined,
+  needed: ReadonlyArray<string>
+) {
+  const [months, setMonths] = useState<Partial<Record<string, MonthState>>>({})
+  const [round, setRound] = useState(0)
+  const asked = useRef<Record<string, number>>({})
+  const list = needed.join(" ")
 
-function upperFirst(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
+  useEffect(() => {
+    if (!timeZone || !list) return
+    for (const id of list.split(" ")) {
+      if (asked.current[id] === round) continue
+      asked.current[id] = round
+      const show = (next: (current?: MonthState) => MonthState) => {
+        // An answer to an older round is dropped.
+        if (asked.current[id] !== round) return
+        setMonths((all) => ({ ...all, [id]: next(all[id]) }))
+      }
+      fetchSlots(calLink, monthFromId(id), timeZone).then(
+        (days) => show(() => ({ status: "ready", days })),
+        // A failed refresh keeps the times already shown.
+        () =>
+          show((current) =>
+            current?.status === "ready" ? current : { status: "error" }
+          )
+      )
+    }
+  }, [calLink, timeZone, list, round])
 
-function firstOfMonth(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1)
-}
-
-/** "America/El_Salvador" as "El Salvador (GMT-6)". */
-function zoneLabel(timeZone: string, locale: Locale) {
-  const city = (timeZone.split("/").pop() ?? timeZone).replaceAll("_", " ")
-  try {
-    const offset = new Intl.DateTimeFormat(locale, {
-      timeZone,
-      timeZoneName: "shortOffset",
-    })
-      .formatToParts(new Date())
-      .find((part) => part.type === "timeZoneName")?.value
-    return offset ? `${city} (${offset})` : city
-  } catch {
-    return city
+  const refresh = (gone?: string) => {
+    setMonths((all) =>
+      Object.fromEntries(
+        Object.entries(all).flatMap(([id, state]) =>
+          state?.status === "ready"
+            ? [[id, { ...state, days: withoutSlot(state.days, gone) }]]
+            : []
+        )
+      )
+    )
+    setRound((count) => count + 1)
   }
+
+  return { months, refresh }
+}
+
+/** The same days without one start time, nor a day it leaves empty. */
+function withoutSlot(days: SlotsByDay, gone?: string): SlotsByDay {
+  if (!gone) return days
+  return Object.fromEntries(
+    Object.entries(days)
+      .map(([key, starts]) => [key, starts.filter((s) => s !== gone)] as const)
+      .filter(([, starts]) => starts.length > 0)
+  )
 }
 
 /**
- * Days and times are one control family: the same small radius, body-small
- * type, tabular figures and a 44px target on touch screens.
- */
-const slotClassName =
-  "inline-flex h-11 w-full items-center justify-center rounded-lg border border-input bg-transparent px-2 text-small font-medium whitespace-nowrap text-foreground tabular-nums transition-colors outline-none hover:border-purple-ink focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:h-10"
-
-/** The column headers share one band, so the three titles line up. */
-const headerBandClassName = "flex min-h-11 items-center sm:min-h-10"
-
-/** Every column has the same inset; the calendar fills it edge to edge. */
-const columnPadding = "p-4 sm:p-6"
-
-/**
- * The reserved height of the calendar before it mounts: caption, weekdays and
- * six fixed weeks. Keeps the card from jumping on hydration.
- */
-const calendarHeight = "h-[20.5rem] sm:h-[26.5rem] lg:h-[25rem]"
-
-/** Fields sit on paper, so they read as wells in the card in both themes. */
-const fieldClassName = "bg-background dark:bg-background"
-
-/** The event, title and all, at the left from `lg`. */
-const eventColumn = "19rem"
-
-/**
- * The diagnostic's booker on `/agendar`, laid out like cal.com's own: the
- * event at the left with the page's title, a month of square days, and the
- * times of the chosen day in one scrolling column; then the card narrows to
- * the event and a short form, as cal.com's does.
- * Below `lg` the event goes on top, and below `md` everything stacks.
+ * The diagnostic's booker, which is the whole of `/agendar`. From `lg` it is
+ * one screen: at the left the page's title over a few weeks of days and the
+ * times of the chosen one; at the right a poster as tall as the screen with
+ * that day printed as live halftone. Picking a time swaps the left side for
+ * the short form and then the confirmation, while the poster stays as the
+ * summary. Below `lg` the poster is a band between the title and the days.
  * cal.com stays the calendar of record: the slots come from its public API and
  * the booking goes back to it, which sends the invitation. Nothing is stored
  * here.
@@ -132,79 +147,92 @@ function Booker({
   title,
   headline,
   lead,
+  aside,
 }: BookerProps) {
-  const [mounted, setMounted] = useState(false)
-  const [timeZone, setTimeZone] = useState("UTC")
-  const [thisMonth, setThisMonth] = useState<Date>(() =>
-    firstOfMonth(new Date())
-  )
-  const [month, setMonth] = useState<Date>(thisMonth)
-  const [months, setMonths] = useState<Partial<Record<string, MonthState>>>({})
-  const [attempt, setAttempt] = useState(0)
-  const [selectedDay, setSelectedDay] = useState<string>()
+  const root = useRef<HTMLElement>(null)
+  useHomeEntrance(root, "hero", locale)
+  const rows = useMedia(SIDE_BY_SIDE) ? WEEKS.wide : WEEKS.narrow
+  // The time zone and today's date exist only in the browser.
+  const [here, setHere] = useState<{ today: Date; timeZone: string }>()
+  /** The Monday the calendar opens on, and the weeks browsed past it. */
+  const [opening, setOpening] = useState<Date>()
+  const [offset, setOffset] = useState(0)
+  const [picked, setPicked] = useState<string>()
   const [slot, setSlot] = useState<string>()
+  const [preview, setPreview] = useState<string>()
   const [step, setStep] = useState<Step>("pick")
-  const [hour12, setHour12] = useState(true)
   const [notice, setNotice] = useState("")
   const [confirmation, setConfirmation] = useState<
     (BookingResult & { email: string }) | undefined
   >()
-  /** Requests sent per month, and the newest one whose answer is shown. */
-  const sentRequests = useRef<Record<string, number>>({})
-  const shownRequest = useRef<Record<string, number>>({})
   /** Where focus goes once a step change has rendered. */
   const focusNext = useRef<"times" | "done" | null>(null)
   const timesHeading = useRef<HTMLHeadingElement>(null)
   const doneHeading = useRef<HTMLHeadingElement>(null)
 
-  // The time zone and today's date exist only in the browser.
   useEffect(() => {
-    const current = firstOfMonth(new Date())
-    setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC")
-    setThisMonth(current)
-    setMonth(current)
-    setMounted(true)
+    setHere({
+      today: new Date(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    })
   }, [])
 
-  const id = monthId(month)
-
-  // Every month keeps its own answer, so flipping months while a request is
-  // in flight never strands the one left behind. An answer older than the
-  // one on screen is dropped.
-  useEffect(() => {
-    if (!mounted) return
-    const request = (sentRequests.current[id] ?? 0) + 1
-    sentRequests.current[id] = request
-    const show = (next: (current?: MonthState) => MonthState) => {
-      if (request < (shownRequest.current[id] ?? 0)) return
-      shownRequest.current[id] = request
-      setMonths((all) => ({ ...all, [id]: next(all[id]) }))
-    }
-    setMonths((all) =>
-      all[id] ? all : { ...all, [id]: { status: "loading" } }
-    )
-    fetchSlots(calLink, monthFromId(id), timeZone)
-      .then((days) => show(() => ({ status: "ready", days })))
-      // A failed refresh keeps the times already shown.
-      .catch(() =>
-        show((current) =>
-          current?.status === "ready" ? current : { status: "error" }
-        )
-      )
-  }, [mounted, calLink, timeZone, id, attempt])
-
-  const state = months[id] ?? { status: "loading" }
-  const days = useMemo<SlotsByDay>(
-    () => (state.status === "ready" ? state.days : {}),
-    [state]
+  const weeks = useMemo(
+    () => (opening ? weeksFrom(addDays(opening, offset * 7), rows) : []),
+    [opening, offset, rows]
   )
 
-  // Open on the first day with times; leaving a month clears the choice.
+  // Until the first day with times is known, this month and the next one.
+  const thisMonth = here ? firstOfMonth(here.today) : undefined
+  const lastMonth = thisMonth
+    ? new Date(thisMonth.getFullYear(), thisMonth.getMonth() + MONTHS_AHEAD, 1)
+    : undefined
+  const needed = useMemo(() => {
+    if (!here) return []
+    const first = firstOfMonth(here.today)
+    const next = new Date(first.getFullYear(), first.getMonth() + 1, 1)
+    const last = new Date(
+      first.getFullYear(),
+      first.getMonth() + MONTHS_AHEAD,
+      1
+    )
+    const shown = weeks
+      .flat()
+      .map(firstOfMonth)
+      .filter((month) => month >= first && month <= last)
+    return [...new Set((shown.length > 0 ? shown : [first, next]).map(monthId))]
+  }, [here, weeks])
+
+  const { months, refresh } = useSlots(calLink, here?.timeZone, needed)
+
+  const days = useMemo<SlotsByDay>(
+    () =>
+      Object.assign(
+        {},
+        ...Object.values(months).map((month) =>
+          month?.status === "ready" ? month.days : {}
+        )
+      ),
+    [months]
+  )
+  const failed = needed.some((id) => months[id]?.status === "error")
+  const pendingMonths = new Set(needed.filter((id) => !months[id]))
+
+  // The calendar opens on the first week with times, as soon as no earlier
+  // month can still bring one; with none at all, on this week.
   useEffect(() => {
-    if (step !== "pick" || state.status !== "ready") return
-    if (selectedDay && selectedDay in days) return
-    setSelectedDay(Object.keys(days).sort()[0])
-  }, [step, state.status, days, selectedDay])
+    if (opening || !here) return
+    for (const id of needed) {
+      const month = months[id]
+      if (month?.status !== "ready") return
+      const first = Object.keys(month.days).sort()[0]
+      if (first) {
+        setOpening(mondayOf(dateFromKey(first)))
+        return
+      }
+    }
+    setOpening(mondayOf(here.today))
+  }, [opening, here, needed, months])
 
   useEffect(() => {
     const target = focusNext.current
@@ -213,240 +241,186 @@ function Booker({
     ;(target === "times" ? timesHeading : doneHeading).current?.focus()
   }, [step])
 
-  const dateFormat = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }),
-    [locale]
-  )
-  const timeFormat = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12,
-      }),
-    [locale, hour12]
-  )
+  const openDays = weeks
+    .flat()
+    .map(dayKey)
+    .filter((key) => key in days)
+  const activeDay =
+    picked && openDays.includes(picked) ? picked : openDays.at(0)
 
-  const retry = () => {
-    setMonths((all) => ({ ...all, [id]: { status: "loading" } }))
-    setAttempt((count) => count + 1)
-  }
+  const lastDay = weeks.at(-1)?.at(-1)
+  const canGoBack = offset > 0
+  const canGoOn =
+    lastDay !== undefined &&
+    lastMonth !== undefined &&
+    firstOfMonth(addDays(lastDay, 1)) <= lastMonth
 
-  const onBooked = (result: BookingResult, email: string) => {
-    setConfirmation({ ...result, email })
-    focusNext.current = "done"
-    setStep("done")
-  }
-
-  const onBack = () => {
-    focusNext.current = "times"
-    setStep("pick")
+  const goTo = (next: Step) => {
+    setStep(next)
+    setPreview(undefined)
+    if (next !== "pick") window.scrollTo({ top: 0, behavior: "instant" })
   }
 
   const onRejected = () => {
+    const gone = slot
     setSlot(undefined)
     focusNext.current = "times"
-    setStep("pick")
+    goTo("pick")
     setNotice(copy.rejected)
-    retry()
+    refresh(gone)
   }
 
-  const when = (start: string) =>
-    `${upperFirst(dateFormat.format(new Date(start)))} · ${timeFormat.format(new Date(start))}`
-
-  const picked =
-    step === "form" && slot
-      ? when(slot)
-      : step === "done" && confirmation
-        ? when(confirmation.start)
+  // What the poster says: the booking, the time being filled in, or the day
+  // on screen with the time under the pointer.
+  const start = step === "done" ? confirmation?.start : slot
+  const date =
+    step !== "pick" && start
+      ? new Date(start)
+      : activeDay
+        ? dateFromKey(activeDay)
         : undefined
-
-  // Only a day of the month on screen, with times, is shown in the times column.
-  const activeDay =
-    state.status === "ready" && selectedDay && selectedDay in days
-      ? selectedDay
-      : undefined
+  const shownTime = step === "pick" ? preview : start
 
   return (
     <section
+      ref={root}
       aria-label={title}
-      style={{ "--event-column": eventColumn } as CSSProperties}
-      className={cn(
-        "mx-auto grid w-full overflow-hidden rounded-3xl border border-border bg-surface text-foreground motion-safe:transition-[max-width] motion-safe:duration-300 motion-safe:ease-out md:grid-cols-[minmax(0,1fr)_15rem]",
-        step === "pick"
-          ? "lg:max-w-full lg:grid-cols-[var(--event-column)_minmax(0,1fr)_13.5rem]"
-          : "lg:max-w-[51rem] lg:grid-cols-[var(--event-column)_minmax(0,1fr)]"
-      )}
+      className="hero-screen mx-auto grid w-full max-w-[47.5rem] content-start gap-6 px-(--space-gutter) pt-3 pb-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(22rem,39%)] lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:content-stretch lg:gap-x-[clamp(2.5rem,5vw,5.5rem)] lg:gap-y-0 lg:pt-1 lg:pb-5 lg:pl-[max(var(--space-gutter),calc((100%-var(--max-width))/2+var(--space-gutter)))]"
     >
-      <EventInfo
-        headline={headline}
-        lead={lead}
+      <header
+        className={cn(
+          "flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:mb-[clamp(1.5rem,4.6vh,3.25rem)] lg:gap-4",
+          step !== "pick" && "sr-only"
+        )}
+      >
+        <h1 className="display text-[clamp(1.75rem,0.95rem+4.2vw,3.75rem)] text-balance lg:[@media(max-height:47.5rem)]:text-[2.75rem]">
+          {headline.split(" ").map((word, index) => (
+            <Fragment key={`${index}-${word}`}>
+              {index > 0 ? " " : null}
+              <span data-home-word className="inline-block">
+                {word}
+              </span>
+            </Fragment>
+          ))}
+        </h1>
+        <p
+          data-home-entrance
+          className="max-w-[44ch] text-[clamp(1rem,0.92rem+0.45vw,1.3125rem)] leading-[1.45] text-muted-foreground lg:[@media(max-height:47.5rem)]:text-base"
+        >
+          {lead}
+        </p>
+      </header>
+
+      <BookingPoster
+        locale={locale}
         copy={copy}
-        zone={mounted ? zoneLabel(timeZone, locale) : ""}
-        when={picked}
+        date={date}
+        time={shownTime ? fullTime(shownTime, locale) : undefined}
+        summary={
+          step !== "pick" && start
+            ? `${longDate(new Date(start), locale)}, ${fullTime(start, locale)}`
+            : undefined
+        }
+        step={step}
       />
 
       {step === "pick" ? (
-        <>
-          <div
-            className={cn(
-              columnPadding,
-              "flex min-w-0 flex-col gap-4 border-t lg:border-t-0 lg:border-l"
-            )}
-          >
-            {notice ? (
-              <p
-                role="alert"
-                className="text-small font-semibold text-destructive"
-              >
-                {notice}
-              </p>
-            ) : null}
-            {mounted ? (
-              <Calendar
-                mode="single"
-                month={month}
-                onMonthChange={setMonth}
-                startMonth={thisMonth}
-                endMonth={
-                  new Date(
-                    thisMonth.getFullYear(),
-                    thisMonth.getMonth() + MONTHS_AHEAD,
-                    1
-                  )
-                }
-                selected={activeDay ? dateFromKey(activeDay) : undefined}
-                onSelect={(date) => {
-                  if (date) setSelectedDay(dayKey(date))
-                }}
-                disabled={(date) => !days[dayKey(date)]}
-                modifiers={{ available: (date) => Boolean(days[dayKey(date)]) }}
-                modifiersClassNames={{
-                  available:
-                    "[&>button]:bg-foreground/[0.07] [&>button]:font-semibold [&>button]:text-foreground [&>button:not([data-selected-single=true]):hover]:bg-foreground/[0.14]",
-                }}
-                // El Salvador's weeks, like cal.com's, start on Sunday.
-                weekStartsOn={0}
-                // Six weeks always, so the card keeps its height month to month.
-                fixedWeeks
-                showOutsideDays={false}
-                locale={locale === "es" ? es : enUS}
-                formatters={{
-                  formatCaption: (date) =>
-                    upperFirst(
-                      new Intl.DateTimeFormat(locale, {
-                        month: "long",
-                        year: "numeric",
-                      }).format(date)
-                    ),
-                }}
-                labels={{
-                  labelPrevious: () => copy.previousMonth,
-                  labelNext: () => copy.nextMonth,
-                }}
-                // Days stay square, so below `lg` the month keeps a cal.com size.
-                className="mx-auto w-full max-w-[28rem] bg-transparent p-0 lg:max-w-none"
-                classNames={{
-                  root: "w-full",
-                  nav: "absolute top-0 right-0 flex items-center gap-1",
-                  button_previous: navButtonClassName,
-                  button_next: navButtonClassName,
-                  month_caption: cn(headerBandClassName, "justify-start"),
-                  caption_label: "text-base font-semibold",
-                  weekday:
-                    "flex-1 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
-                  week: "mt-1 flex w-full",
-                  day: "group/day flex min-w-0 flex-1 items-center justify-center p-0.5 text-center select-none [&>button]:aspect-square [&>button]:w-full [&>button]:min-w-0 [&>button]:rounded-lg [&>button]:text-small [&>button]:font-medium [&>button]:tabular-nums",
-                  today:
-                    "[&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:left-1/2 [&>button]:after:size-1 [&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-current",
-                  // Unavailable days stay readable (3:1 and up in both themes).
-                  disabled:
-                    "[&>button]:text-muted-foreground [&>button:disabled]:opacity-75",
-                }}
-              />
-            ) : (
-              <div className={calendarHeight} aria-hidden />
-            )}
-          </div>
-
-          <TimesPanel
+        <div
+          data-home-entrance
+          className="grid gap-4 md:grid-cols-2 md:gap-10 lg:col-start-1 lg:row-start-3 lg:grid-cols-[minmax(0,1.28fr)_minmax(12.5rem,1fr)] lg:gap-[clamp(2rem,3.4vw,3.5rem)] xl:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]"
+        >
+          {notice ? (
+            <p
+              role="alert"
+              className="text-small font-semibold text-destructive md:col-span-2 lg:-mb-4"
+            >
+              {notice}
+            </p>
+          ) : null}
+          <BookingDays
+            locale={locale}
             copy={copy}
-            state={state}
-            starts={activeDay ? (days[activeDay] ?? []) : []}
-            hasDays={Object.keys(days).length > 0}
-            dayLabel={
-              activeDay
-                ? upperFirst(
-                    new Intl.DateTimeFormat(locale, {
-                      weekday: "short",
-                      day: "numeric",
-                    }).format(dateFromKey(activeDay))
-                  )
-                : copy.timesTitle
-            }
-            dayName={
-              activeDay
-                ? upperFirst(dateFormat.format(dateFromKey(activeDay)))
+            weeks={weeks}
+            days={days}
+            pendingMonths={pendingMonths}
+            failed={failed}
+            selected={activeDay}
+            onSelect={setPicked}
+            onPrevious={
+              canGoBack
+                ? () => setOffset((weeksPast) => Math.max(0, weeksPast - rows))
                 : undefined
             }
-            headingRef={timesHeading}
-            timeFormat={timeFormat}
-            hour12={hour12}
-            onHour12={setHour12}
-            onRetry={retry}
-            onPick={(start) => {
-              setNotice("")
-              setSlot(start)
-              setStep("form")
-            }}
+            onNext={
+              canGoOn
+                ? () => setOffset((weeksPast) => weeksPast + rows)
+                : undefined
+            }
           />
-        </>
+          <TimesPanel
+            locale={locale}
+            copy={copy}
+            heading={
+              activeDay
+                ? longDate(dateFromKey(activeDay), locale)
+                : copy.timesTitle
+            }
+            headingRef={timesHeading}
+            starts={activeDay ? days[activeDay] : []}
+            status={
+              failed
+                ? "error"
+                : pendingMonths.size > 0 || !opening
+                  ? "loading"
+                  : "ready"
+            }
+            zone={here ? zoneLabel(here.timeZone, locale) : ""}
+            onPreview={setPreview}
+            onRetry={() => refresh()}
+            onPick={(next) => {
+              setNotice("")
+              setSlot(next)
+              goTo("form")
+            }}
+            aside={aside}
+          />
+        </div>
       ) : (
-        <div
-          className={cn(
-            columnPadding,
-            "min-w-0 border-t md:col-span-2 lg:col-span-1 lg:border-t-0 lg:border-l"
-          )}
-        >
-          {step === "form" && slot ? (
+        <div className="py-1 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 lg:col-start-1 lg:row-span-full lg:row-start-1 lg:self-center lg:py-4">
+          {step === "form" && slot && here ? (
             <BookingForm
               calLink={calLink}
               copy={copy}
               locale={locale}
               slot={slot}
-              timeZone={timeZone}
+              timeZone={here.timeZone}
               topic={topic}
-              onBack={onBack}
-              onBooked={onBooked}
+              onBack={() => {
+                setSlot(undefined)
+                focusNext.current = "times"
+                goTo("pick")
+              }}
+              onBooked={(result, email) => {
+                setConfirmation({ ...result, email })
+                focusNext.current = "done"
+                goTo("done")
+              }}
               onRejected={onRejected}
             />
           ) : null}
 
           {step === "done" && confirmation ? (
-            <div className="flex flex-col items-start gap-4 py-2">
-              <span className="flex size-12 items-center justify-center rounded-full bg-purple text-on-purple">
-                <HugeiconsIcon
-                  icon={Tick02Icon}
-                  strokeWidth={2}
-                  className="size-6"
-                  aria-hidden
-                />
-              </span>
+            <div className="flex flex-col items-start gap-4 text-[clamp(1.0625rem,1rem+0.35vw,1.3125rem)]">
               <h2
                 ref={doneHeading}
                 tabIndex={-1}
-                className="display text-3xl outline-none"
+                className="display text-[clamp(2.25rem,1.5rem+3.4vw,4.25rem)] outline-none"
               >
                 {copy.confirmedTitle}
               </h2>
               <p className="max-w-prose text-muted-foreground">
                 {copy.confirmedBody}{" "}
-                <strong className="font-semibold text-foreground">
+                <strong className="font-semibold break-words text-foreground">
                   {confirmation.email}
                 </strong>
                 .
@@ -465,549 +439,129 @@ function Booker({
   )
 }
 
-/** Month arrows: 44px on touch screens, a quiet tint on hover. */
-const navButtonClassName =
-  "inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors outline-none select-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/50 aria-disabled:pointer-events-none aria-disabled:opacity-40 sm:size-10"
-
-function InfoItem({
-  icon,
-  strong = false,
-  children,
-}: {
-  icon: IconSvgElement
-  strong?: boolean
-  children: ReactNode
-}) {
-  return (
-    <li
-      className={cn(
-        "flex items-center gap-2.5",
-        strong && "font-semibold text-foreground"
-      )}
-    >
-      <HugeiconsIcon
-        icon={icon}
-        strokeWidth={2}
-        className="size-4 shrink-0"
-        aria-hidden
-      />
-      <span>{children}</span>
-    </li>
-  )
-}
-
-type EventInfoProps = {
-  headline: string
-  lead: string
-  copy: BookerContent
-  zone: string
-  /** The chosen date and time, once there is one. */
-  when?: string
-}
-
-/**
- * The home hero's mark in the empty foot of the event column: the same live
- * halftone, only where there is room for it (`lg` and up). The column is its
- * pointer surface; the canvas mounts only on wide screens and unmounts, with
- * its loop and listeners, when the window narrows.
- */
-function EventMark() {
-  const [wide, setWide] = useState(false)
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return
-    const query = window.matchMedia("(min-width: 1024px)")
-    const sync = () => setWide(query.matches)
-    sync()
-    query.addEventListener("change", sync)
-    return () => query.removeEventListener("change", sync)
-  }, [])
-
-  if (!wide) return null
-  return (
-    <>
-      <HalftoneCanvas
-        src="/brand/ailabs-iso-dark.svg"
-        cell={6}
-        rest={0}
-        story
-        className="absolute inset-0 -z-10"
-      />
-      {/*
-        Where the printed mark sits; the canvas reads this box. Pinned to the
-        foot and never squeezed, so a taller card (the form) only adds air
-        above it.
-      */}
-      <div
-        data-halftone-slot
-        aria-hidden="true"
-        className="mt-auto aspect-[278/324] w-full max-w-[6.5rem] shrink-0 self-start"
-      />
-    </>
-  )
-}
-
-/** What the visitor is booking, always in view like cal.com's left column. */
-function EventInfo({ headline, lead, copy, zone, when }: EventInfoProps) {
-  return (
-    <div
-      data-halftone-surface
-      className={cn(
-        columnPadding,
-        "relative isolate flex min-w-0 flex-col gap-4 overflow-clip [--ht-accent:var(--color-purple-ink)] [--ht-faint:color-mix(in_srgb,var(--color-ink)_10%,transparent)] [--ht-ink:var(--color-ink)] md:col-span-2 lg:col-span-1"
-      )}
-    >
-      <header className="flex flex-col gap-2">
-        <div className={headerBandClassName}>
-          <Eyebrow>{copy.eventTitle}</Eyebrow>
-        </div>
-        <h1 className="display text-3xl text-balance lg:text-[1.75rem] lg:leading-[1.15]">
-          {headline}
-        </h1>
-        <p className="mt-1 max-w-xl text-small leading-relaxed text-muted-foreground">
-          {lead}
-        </p>
-      </header>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-small text-muted-foreground lg:flex-col lg:gap-3">
-        {when ? (
-          <InfoItem icon={Calendar03Icon} strong>
-            {when}
-          </InfoItem>
-        ) : null}
-        <InfoItem icon={Clock01Icon}>{copy.durationLabel}</InfoItem>
-        <InfoItem icon={Video01Icon}>{copy.locationLabel}</InfoItem>
-        {zone ? (
-          <InfoItem icon={Globe02Icon}>
-            <span className="sr-only">{copy.timeZoneLabel} </span>
-            {zone}
-          </InfoItem>
-        ) : null}
-      </ul>
-      <EventMark />
-    </div>
-  )
-}
-
 type TimesPanelProps = {
+  locale: Locale
   copy: BookerContent
-  state: MonthState
-  /** Start times of the day on screen. */
-  starts: Array<string>
-  /** The month has at least one day with times. */
-  hasDays: boolean
-  /** Short heading, "Lun 2", or the column title before a day. */
-  dayLabel: string
-  /** The full date, which names the group of times for screen readers. */
-  dayName?: string
+  heading: string
   headingRef: RefObject<HTMLHeadingElement | null>
-  timeFormat: Intl.DateTimeFormat
-  hour12: boolean
-  onHour12: (hour12: boolean) => void
+  /** Start times of the chosen day. */
+  starts: ReadonlyArray<string>
+  status: "loading" | "ready" | "error"
+  zone: string
+  /** The time under the pointer or the focus, which the poster shows. */
+  onPreview: (start?: string) => void
   onRetry: () => void
   onPick: (start: string) => void
+  aside?: ReactNode
 }
 
+const timesGridClassName =
+  "grid grid-cols-4 gap-1.5 md:grid-cols-2 lg:gap-2 xl:grid-cols-4"
+const timeClassName = "h-11.5 rounded-full lg:h-[clamp(2.75rem,5.4vh,3rem)]"
+
 function TimesPanel({
+  locale,
   copy,
-  state,
-  starts,
-  hasDays,
-  dayLabel,
-  dayName,
+  heading,
   headingRef,
-  timeFormat,
-  hour12,
-  onHour12,
+  starts,
+  status,
+  zone,
+  onPreview,
   onRetry,
   onPick,
+  aside,
 }: TimesPanelProps) {
-  const listRef = useRef<HTMLDivElement>(null)
-  // The fade at the foot shows only while there are more times below.
-  const [more, setMore] = useState(false)
-
-  useEffect(() => {
-    const list = listRef.current
-    if (!list) {
-      setMore(false)
-      return
-    }
-    // Another day starts at its first time, not where the last one was left.
-    list.scrollTop = 0
-    const sync = () =>
-      setMore(list.scrollHeight - list.scrollTop - list.clientHeight > 2)
-    sync()
-    list.addEventListener("scroll", sync, { passive: true })
-    const ro =
-      typeof ResizeObserver === "function" ? new ResizeObserver(sync) : null
-    ro?.observe(list)
-    return () => {
-      list.removeEventListener("scroll", sync)
-      ro?.disconnect()
-    }
-  }, [starts])
-
   return (
-    // From `md` the column is as tall as the calendar; the times scroll inside.
-    <div className="relative min-w-0 border-t md:border-l lg:border-t-0">
-      <div
-        className={cn(
-          columnPadding,
-          "flex flex-col gap-4 md:absolute md:inset-0"
-        )}
-      >
-        <div className={cn(headerBandClassName, "justify-between gap-2")}>
-          <h2
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-base font-semibold outline-none"
-          >
-            {dayLabel}
-          </h2>
-          <div
-            role="group"
-            aria-label={copy.hourFormatLabel}
-            className="inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold"
-          >
-            {(
-              [
-                [true, copy.hour12Label],
-                [false, copy.hour24Label],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={hour12 === value}
-                onClick={() => onHour12(value)}
-                className={cn(
-                  "h-10 rounded-md px-3 tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:h-7 sm:px-2",
-                  hour12 === value
-                    ? "bg-foreground/10 text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="min-w-0">
+      <div className="flex min-h-11 items-center">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          aria-live="polite"
+          className="text-[1.1875rem] font-semibold outline-none"
+        >
+          {heading}
+        </h2>
+      </div>
 
-        {state.status === "loading" ? (
-          <div
-            role="status"
-            className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-1"
+      {groupByDayPart(starts).map((group, index) => (
+        <div
+          key={group.part}
+          role="group"
+          aria-label={`${heading}, ${copy.dayParts[group.part]}`}
+          className={index === 0 ? "mt-2" : "mt-5"}
+        >
+          <p
+            aria-hidden="true"
+            className="mb-2 text-[0.8125rem] leading-5 font-medium text-muted-foreground"
           >
-            <span className="sr-only">{copy.loading}</span>
-            {Array.from({ length: 6 }, (_, index) => (
-              <span
-                key={index}
-                aria-hidden
-                className="h-11 rounded-lg bg-foreground/[0.06] motion-safe:animate-pulse md:h-10"
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {state.status === "error" ? (
-          <div role="status" className="flex flex-col items-start gap-1">
-            <p className="text-small text-muted-foreground">{copy.loadError}</p>
-            <button type="button" onClick={onRetry} className="text-action">
-              {copy.retry}
-            </button>
-          </div>
-        ) : null}
-
-        {state.status === "ready" && !hasDays ? (
-          <p role="status" className="text-small text-muted-foreground">
-            {copy.noTimes}
+            {copy.dayParts[group.part]}
           </p>
-        ) : null}
-
-        {state.status === "ready" && hasDays && starts.length === 0 ? (
-          <p className="text-small text-muted-foreground">{copy.pickDay}</p>
-        ) : null}
-
-        {state.status === "ready" && starts.length > 0 ? (
-          <div
-            ref={listRef}
-            role="group"
-            aria-label={dayName}
-            className={cn(
-              // The inset keeps focus rings clear of the scroll edge.
-              "-m-1 grid [scrollbar-width:none] grid-cols-3 content-start gap-2 p-1 sm:grid-cols-4 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overscroll-contain",
-              more &&
-                "md:[mask-image:linear-gradient(to_bottom,black_calc(100%-3rem),transparent)]"
-            )}
-          >
-            {starts.map((start) => (
+          <div className={timesGridClassName}>
+            {group.starts.map((start) => (
               <button
                 key={start}
                 type="button"
+                aria-label={fullTime(start, locale)}
                 onClick={() => onPick(start)}
-                className={cn(slotClassName, "md:shrink-0")}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") onPreview(start)
+                }}
+                onPointerLeave={() => onPreview(undefined)}
+                onFocus={() => onPreview(start)}
+                onBlur={() => onPreview(undefined)}
+                className={cn(
+                  timeClassName,
+                  "press border border-input text-base font-medium tabular-nums transition-[background-color,border-color,color,transform] hover:border-purple hover:bg-purple hover:text-on-purple"
+                )}
               >
-                {timeFormat.format(new Date(start))}
+                {shortTime(start)}
               </button>
             ))}
           </div>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-type BookingFormProps = {
-  calLink: string
-  copy: BookerContent
-  locale: Locale
-  slot: string
-  timeZone: string
-  topic?: BookingTopic
-  onBack: () => void
-  onBooked: (result: BookingResult, email: string) => void
-  onRejected: () => void
-}
-
-function BookingForm({
-  calLink,
-  copy,
-  locale,
-  slot,
-  timeZone,
-  topic,
-  onBack,
-  onBooked,
-  onRejected,
-}: BookingFormProps) {
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState("")
-  const [phoneError, setPhoneError] = useState("")
-  const nameRef = useRef<HTMLInputElement>(null)
-  const phoneRef = useRef<HTMLInputElement>(null)
-
-  // The time the visitor clicked is gone from the page; continue in the form.
-  useEffect(() => {
-    nameRef.current?.focus()
-  }, [])
-
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (submitting) return
-    const data = new FormData(event.currentTarget)
-    const text = (name: string) => String(data.get(name) ?? "").trim()
-    setSubmitting(true)
-    setError("")
-    setPhoneError("")
-    try {
-      const result = await createBooking(calLink, {
-        start: slot,
-        name: text("name"),
-        email: text("email"),
-        company: text("company"),
-        topic: text("topic"),
-        role: text("role"),
-        phone: text("phone"),
-        notes: text("notes"),
-        timeZone,
-        language: locale,
-      })
-      onBooked(result, text("email"))
-    } catch (failure) {
-      if (failure instanceof BookingError && failure.rejected) {
-        onRejected()
-        return
-      }
-      if (failure instanceof BookingError && failure.field === "phone") {
-        setPhoneError(copy.phoneInvalid)
-        setSubmitting(false)
-        phoneRef.current?.focus()
-        return
-      }
-      setError(copy.failed)
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <form
-      onSubmit={onSubmit}
-      aria-busy={submitting}
-      className="flex flex-col gap-5"
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-small font-semibold">
-          {copy.nameLabel}
-          <Input
-            ref={nameRef}
-            name="name"
-            size="xl"
-            required
-            className={fieldClassName}
-            autoComplete="name"
-            placeholder={copy.namePlaceholder}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-small font-semibold">
-          {copy.emailLabel}
-          <Input
-            name="email"
-            type="email"
-            size="xl"
-            required
-            className={fieldClassName}
-            autoComplete="email"
-            placeholder={copy.emailPlaceholder}
-          />
-        </label>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-small font-semibold">
-          {copy.companyLabel}
-          <Input
-            name="company"
-            size="xl"
-            required
-            className={fieldClassName}
-            autoComplete="organization"
-            placeholder={copy.companyPlaceholder}
-          />
-        </label>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="booker-phone" className="text-small font-semibold">
-            {copy.phoneLabel}
-          </label>
-          <Input
-            ref={phoneRef}
-            id="booker-phone"
-            name="phone"
-            type="tel"
-            size="xl"
-            required
-            // Digits, spaces and the usual separators, eight characters or
-            // more. Browsers compile `pattern` with the `v` flag, which wants
-            // every punctuator in a class escaped.
-            pattern={String.raw`\+?[0-9][0-9 \(\)\.\-]{6,}[0-9]`}
-            className={fieldClassName}
-            autoComplete="tel"
-            inputMode="tel"
-            placeholder={copy.phonePlaceholder}
-            aria-invalid={phoneError ? true : undefined}
-            aria-describedby="booker-phone-hint"
-            onInput={() => setPhoneError("")}
-          />
-          <p
-            id="booker-phone-hint"
-            className={cn(
-              "text-small",
-              phoneError
-                ? "font-semibold text-destructive"
-                : "text-muted-foreground"
-            )}
-          >
-            {phoneError || copy.phoneHint}
-          </p>
         </div>
-      </div>
+      ))}
 
-      <ChoiceCards
-        legend={copy.roleLabel}
-        name="role"
-        options={BOOKING_ROLE_OPTIONS.map((option) => ({
-          value: option.value,
-          label: copy.roles[option.key],
-        }))}
-      />
+      {starts.length === 0 && status === "loading" ? (
+        <div role="status" className="mt-9">
+          <span className="sr-only">{copy.loading}</span>
+          <div aria-hidden="true" className={timesGridClassName}>
+            {Array.from({ length: 8 }, (_, index) => (
+              <span
+                key={index}
+                className={cn(
+                  timeClassName,
+                  "bg-surface motion-safe:animate-pulse"
+                )}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
 
-      <ChoiceCards
-        legend={copy.topicLabel}
-        name="topic"
-        options={BOOKING_TOPIC_OPTIONS.map((option) => ({
-          value: option.value,
-          label: copy.topics[option.key],
-          checked: topic === option.key,
-        }))}
-      />
-
-      <label className="flex flex-col gap-1.5 text-small font-semibold">
-        {copy.notesLabel}
-        <Textarea
-          name="notes"
-          size="xl"
-          required
-          maxLength={1000}
-          className={fieldClassName}
-          placeholder={copy.notesPlaceholder}
-        />
-      </label>
-
-      {error ? (
-        <p role="alert" className="text-small font-semibold text-destructive">
-          {error}
+      {starts.length === 0 && status === "ready" ? (
+        <p role="status" className="mt-2 text-small text-muted-foreground">
+          {copy.noTimes}
         </p>
       ) : null}
 
-      {/* Back and confirm together at the foot, like cal.com's form. */}
-      <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-action [&>svg]:transition-transform hover:[&>svg]:-translate-x-0.5"
-        >
-          <HugeiconsIcon
-            icon={ArrowLeft01Icon}
-            strokeWidth={2}
-            className="size-4"
-            aria-hidden
-          />
-          {/* A text node is not `:last-child`; the span keeps the arrow still. */}
-          <span>{copy.changeTime}</span>
-        </button>
-        <button type="submit" disabled={submitting} className="btn">
-          {submitting ? copy.submitting : copy.submit}
-        </button>
-      </div>
-    </form>
-  )
-}
+      {status === "error" ? (
+        <div role="status" className="mt-3 flex flex-col items-start">
+          <p className="text-small text-muted-foreground">{copy.loadError}</p>
+          <button type="button" onClick={onRetry} className="text-action">
+            {copy.retry}
+          </button>
+        </div>
+      ) : null}
 
-type ChoiceCardsProps = {
-  legend: string
-  name: string
-  options: Array<{ value: string; label: string; checked?: boolean }>
-}
-
-/** One required pick among a few options, as cards in two columns. */
-function ChoiceCards({ legend, name, options }: ChoiceCardsProps) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-small font-semibold">{legend}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={cn(
-              "relative flex min-h-11 cursor-pointer items-center rounded-xl border border-input px-3 py-2 text-small transition-colors",
-              "hover:border-foreground/40 has-checked:border-purple-ink has-checked:font-semibold has-checked:ring-1 has-checked:ring-purple-ink has-focus-visible:ring-2 has-focus-visible:ring-ring/50"
-            )}
-          >
-            {/*
-              Visually hidden but laid over its card, so the browser's
-              "pick one" bubble points at the options.
-            */}
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              required
-              defaultChecked={option.checked}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+      {starts.length > 0 && zone ? (
+        <p className="mt-4.5 text-[0.8125rem] text-muted-foreground">
+          {copy.timeZoneLabel} {zone}
+        </p>
+      ) : null}
+      {aside ? <div className="mt-3">{aside}</div> : null}
+    </div>
   )
 }
 

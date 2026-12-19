@@ -1,10 +1,16 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { es } from "@/content/es"
+import { addDays, isWeekend, mondayOf } from "@/lib/booking-weeks"
 import { dayKey } from "@/lib/cal-booking"
 import { Booker } from "./booker"
+
+// jsdom has no layout to scroll.
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", vi.fn())
+})
 
 afterEach(() => {
   cleanup()
@@ -173,55 +179,117 @@ describe("Booker", () => {
     expect(screen.getByRole("button", { name: copy.retry })).toBeTruthy()
   })
 
-  it("starts weeks on Sunday and names days in Spanish", async () => {
-    stubCal()
-    renderBooker()
-
-    const selected = await screen.findByRole("button", {
-      name: /seleccionado/,
-    })
-    expect(selected.getAttribute("aria-label")).toMatch(/^Hoy, /)
-    expect(
-      screen
-        .getAllByRole("columnheader", { hidden: true })[0]
-        .getAttribute("aria-label")
-    ).toBe("domingo")
-    // The times are grouped under the full date.
-    expect(
-      screen.getByRole("group", { name: new RegExp(dayKeyDay(), "i") })
-    ).toBeTruthy()
-  })
-
-  it("keeps a month's times when the visitor flips away before they arrive", async () => {
-    const pending: Array<(response: Response) => void> = []
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
-            pending.push(resolve)
-          })
-      )
-    )
+  it("names what is missing under each question and focuses the first", async () => {
+    const { fetchMock } = stubCal()
     const user = userEvent.setup()
     renderBooker()
 
-    await waitFor(() => expect(pending).toHaveLength(1))
-    await user.click(screen.getByRole("button", { name: copy.nextMonth }))
-    await waitFor(() => expect(pending).toHaveLength(2))
+    await user.click(await screen.findByRole("button", { name: /10:00/ }))
+    await user.type(screen.getByLabelText(copy.emailLabel), "ana@")
+    await user.click(screen.getByRole("button", { name: copy.submit }))
 
-    // This month's answer arrives while the next month is on screen.
-    pending[0](slotsResponse(todayAtTen()))
-    await new Promise((settle) => setTimeout(settle, 0))
-    await user.click(screen.getByRole("button", { name: copy.previousMonth }))
+    expect(document.activeElement).toBe(screen.getByLabelText(copy.nameLabel))
+    // Name, company, phone and notes are empty; the two questions too.
+    expect(screen.getAllByText(copy.missingField)).toHaveLength(4)
+    expect(screen.getAllByText(copy.missingChoice)).toHaveLength(2)
+    expect(screen.getByText(copy.emailInvalid)).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(([, init]) => init?.method === "POST")
+    ).toBe(false)
 
-    // Shown at once, while the refresh of the month is still in flight.
-    expect(await screen.findByRole("button", { name: /10:00/ })).toBeTruthy()
-    expect(pending).toHaveLength(3)
+    await user.type(screen.getByLabelText(copy.nameLabel), "Ana")
+    expect(screen.getAllByText(copy.missingField)).toHaveLength(3)
+  })
+
+  it("opens on the first week with times, Monday to Friday", async () => {
+    const friday = addDays(mondayOf(new Date()), 11)
+    friday.setHours(10)
+    stubSlots([friday])
+    renderBooker()
+
+    // That Friday comes chosen and leads the first row of the calendar.
+    const days = await screen.findAllByRole("gridcell")
+    expect(days[4].getAttribute("aria-selected")).toBe("true")
+    expect(days[4].textContent).toContain(String(friday.getDate()))
+    expect(
+      screen
+        .getAllByRole("columnheader")
+        .map((header) => header.getAttribute("aria-label"))
+    ).toEqual(["lunes", "martes", "miércoles", "jueves", "viernes"])
+    expect(
+      screen.getByRole("group", {
+        name: new RegExp(`${friday.getDate()} de .*, ${copy.dayParts.morning}`),
+      })
+    ).toBeTruthy()
+  })
+
+  it("adds the weekend when a time falls on it", async () => {
+    const saturday = addDays(mondayOf(new Date()), 12)
+    saturday.setHours(7)
+    expect(isWeekend(saturday)).toBe(true)
+    stubSlots([saturday])
+    renderBooker()
+
+    await screen.findByRole("button", { name: /7:00/ })
+    expect(screen.getAllByRole("columnheader")).toHaveLength(7)
+  })
+
+  it("moves between the days with times with the arrow keys", async () => {
+    const monday = addDays(mondayOf(new Date()), 7)
+    const at = (days: number) => {
+      const date = addDays(monday, days)
+      date.setHours(10)
+      return date
+    }
+    stubSlots([at(0), at(3), at(7)])
+    const user = userEvent.setup()
+    renderBooker()
+
+    const selected = () =>
+      screen.getByRole("gridcell", { selected: true }).querySelector("button")!
+    await screen.findByRole("button", { name: /10:00/ })
+    selected().focus()
+
+    // Tuesday and Wednesday have no times.
+    await user.keyboard("{ArrowRight}")
+    expect(document.activeElement).toBe(selected())
+    expect(selected().dataset.day).toBe(dayKey(at(3)))
+    await user.keyboard("{ArrowLeft}{ArrowDown}")
+    expect(selected().dataset.day).toBe(dayKey(at(7)))
+  })
+
+  it("keeps the times of weeks the visitor pages away from", async () => {
+    const monday = addDays(mondayOf(new Date()), 7)
+    monday.setHours(10)
+    stubSlots([monday])
+    const user = userEvent.setup()
+    renderBooker()
+
+    await screen.findByRole("button", { name: /10:00/ })
+    await user.click(screen.getByRole("button", { name: copy.nextWeeks }))
+    expect(await screen.findByText(copy.noTimes)).toBeTruthy()
+    await user.click(screen.getByRole("button", { name: copy.previousWeeks }))
+    expect(screen.getByRole("button", { name: /10:00/ })).toBeTruthy()
+    expect(
+      screen.getByRole("button", { name: copy.previousWeeks })
+    ).toHaveProperty("disabled", true)
   })
 })
 
-/** Today's day of the month, as it appears in the full date. */
-function dayKeyDay() {
-  return `\\b${new Date().getDate()}\\b`
+/** Answers each month with the starts that fall in it, like cal.com does. */
+function stubSlots(starts: Array<Date>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => {
+      const query = new URL(url).searchParams
+      const from = new Date(query.get("start")!)
+      const to = new Date(query.get("end")!)
+      const data = Object.fromEntries(
+        starts
+          .filter((start) => start >= from && start <= to)
+          .map((start) => [dayKey(start), [{ start: start.toISOString() }]])
+      )
+      return Promise.resolve(Response.json({ status: "success", data }))
+    })
+  )
 }

@@ -359,20 +359,14 @@ que abre solo el código de esta página, grande. No aparece en el header.
 - Label: "Agenda"
 - H1: "Agendá un diagnóstico de 30 minutos"
 - Lead: "Contanos qué proceso te quita tiempo. Salís de la sesión con una recomendación concreta, la contrates o no."
-- Paso 1, título: "Elegí fecha y hora"
-- Paso 1, cuerpo: "Treinta minutos por videollamada, en el horario que te quede mejor."
-- Paso 2, título: "Contanos tu proceso"
-- Paso 2, cuerpo: "Unas preguntas al reservar: tu empresa, tu cargo y de qué querés hablar."
-- Paso 3, título: "Nos vemos"
-- Paso 3, cuerpo: "Te mandamos la invitación al correo con el enlace."
 - Alternativa, título: "¿Preferís escribir?"
 - Alternativa, CTA: "Escribinos por WhatsApp" `[opcional: solo si hay número de negocio]`
 - Agenda propia sobre cal.com `walter-ailabs/diagnostico` (`BOOKING_CAL_LINK`), un solo evento para las tres ofertas: los horarios salen de la API pública de cal.com y la reserva vuelve a ella, que manda la invitación. No hay iframe ni se guarda nada en el sitio. Pregunta de tema "¿Sobre qué querés hablar?" con opciones Automatizar un proceso o construir software / Consultoría: saber por dónde empezar con IA / Capacitar a mi equipo / Todavía no sé (cal.com guarda el texto en español); `?tema=automatizacion|consultoria|capacitacion` desde cada página de servicio la deja elegida.
-- Agenda, columna del evento: "Diagnóstico de IA", "30 minutos", "Google Meet" y la zona horaria del visitante ("El Salvador (GMT-6)"); al elegir horario suma la fecha y la hora elegidas.
-- Agenda, calendario: "Mes anterior", "Mes siguiente", "Horarios disponibles" (hasta elegir un día), "Elegí un día para ver los horarios.", "No hay horarios este mes. Probá con el siguiente.", selector "12 h" / "24 h"
+- Agenda, póster: el día elegido impreso en semitono entre el día de la semana y el mes ("Lunes", 21, "diciembre"), con "30 minutos" y "Google Meet" al pie; al elegir horario suma la hora.
+- Agenda, calendario: "Semanas anteriores", "Semanas siguientes", "Horarios disponibles" (hasta que hay un día), "Mañana", "Tarde", "Noche", "Horarios en" y la zona horaria del visitante ("El Salvador (GMT-6)"), "No hay horarios en estas semanas. Probá con las siguientes."
 - Agenda, estados: "Cargando horarios", "No pudimos cargar la agenda." con "Intentar de nuevo"
-- Agenda, formulario: "Cambiar horario", "Tu nombre", "Tu correo", "Tu empresa", "Tu cargo" (Dueño o gerente general, Gerente o jefe de área, Parte del equipo, Otro), "Tu WhatsApp", "Si estás fuera de El Salvador, agregá el código de país.", "¿Sobre qué querés hablar?", "¿Qué proceso te quita tiempo?", "Dos líneas alcanzan."
-- Agenda, envío: "Confirmar diagnóstico", "Reservando"; errores "Ese horario ya no está disponible. Elegí otro." y "No pudimos reservar. Probá de nuevo en un momento."
+- Agenda, formulario: "Cambiar horario", título "Contanos tu proceso", "Tu nombre", "Tu correo", "Tu empresa", "Tu cargo" (Dueño o gerente general, Gerente o jefe de área, Parte del equipo, Otro), "Tu WhatsApp", "Si estás fuera de El Salvador, agregá el código de país.", "¿Sobre qué querés hablar?", "¿Qué proceso te quita tiempo?", "Dos líneas alcanzan."
+- Agenda, envío: "Confirmar diagnóstico", "Reservando", "Te mandamos la invitación al correo con el enlace."; errores "Falta este dato.", "Elegí una opción.", "Revisá el correo.", "Ese horario ya no está disponible. Elegí otro." y "No pudimos reservar. Probá de nuevo en un momento."
 - Agenda, confirmación: "Listo, te esperamos", "Te mandamos la invitación con el enlace de la videollamada a {correo}.", "Ver o cambiar la reserva"
 
 ## Marca `/brand`

@@ -97,8 +97,8 @@ attendee emails, or any metric the owner has not confirmed.
 - FAQ answers stay visible on the page and are the same text as the
   `FAQPage` JSON-LD and the `llms.txt` FAQ.
 - Imagery: real Ai Labs photos only where people are the point (training,
-  events). Service and booking openings print the Ai Labs mark as halftone
-  instead of a photo. Photos are chosen by the owner. No generic robot,
+  events). Service openings print the Ai Labs mark as halftone instead of a
+  photo, and the booking page prints the chosen date. Photos are chosen by the owner. No generic robot,
   neon-brain, server-room or AI-gradient imagery; reuse `public/brand`
   assets as they are.
 
@@ -136,16 +136,25 @@ attendee emails, or any metric the owner has not confirmed.
   (`COMMUNITY_WHATSAPP_URL`) as the primary button, "Ver eventos" beside it
   and the approval note under them. Nothing else on the page, and it is not
   in the header. The community search aliases 301 there.
-- `/agendar` is the booking page, a recreation of cal.com's own: one section
-  at least a full viewport tall with our booker centred in it, in cal.com's
-  three-column layout (event, month of square days, times). The event column
-  carries the page's H1 and lead, like cal.com's title, with the home hero's
-  live halftone mark in its empty foot (`lg` and up only); the form step
-  narrows the card to the event and the form. The three steps sit at the foot
-  of the section. The booker (`src/components/campaign/booker.tsx`) sits over
+- `/agendar` is the booking page, and the booker is the whole of it. From
+  `lg` it is one screen: at the left the H1 entering word by word, the lead,
+  and four weeks of days beside the times of the chosen one, grouped in
+  morning, afternoon and evening; at the right a sticky lilac poster as tall
+  as the screen with that day's number printed as live halftone
+  (`HalftoneFigure`), the weekday, the month and the event's facts. The
+  calendar rolls by weeks, not months: it opens on the first week with times,
+  runs Monday to Friday and adds the weekend only when a time falls on it.
+  Picking a time goes straight to the form (problems are named under each
+  field); the poster stays as the summary and prints a tick on the
+  confirmation before going back to the date. Below `lg` the poster is a band
+  between the lead and the days (the times beside them from `md`; a phone
+  shows three weeks over them), and leads the form and the confirmation. There is no eyebrow, no
+  list of steps and no 12/24 hour switch.
+  The booker (`src/components/campaign/booker.tsx`, with `booking-days`,
+  `booking-form` and `booking-poster` beside it) sits over
   the cal.com event `BOOKING_CAL_LINK` in `src/content/booking.ts` (one event,
   `walter-ailabs/diagnostico`, for the three offers). There is no iframe: the
-  month of days, the times and the short form are ours, and
+  days, the times and the short form are ours, and
   `src/lib/cal-booking.ts` reads slots from and posts the booking to cal.com's
   public API v2 (no key, nothing stored here); cal.com sends the invitation.
   Service pages link with `?tema=automatizacion`, `?tema=consultoria` or
@@ -153,9 +162,9 @@ attendee emails, or any metric the owner has not confirmed.
   of the event's "¿Sobre qué querés hablar?" question, whose values cal.com
   stores in Spanish; change them together with the event (the booking fields
   `empresa`, `tema` and `notes` are the event's slugs too). While the link is
-  empty the page shows the pending notice. WhatsApp buttons render only when
-  `WHATSAPP_URL` (a business number) is set. There is no contact form and
-  nothing is stored.
+  empty the page shows the pending notice. The WhatsApp link, under the
+  times, renders only when `WHATSAPP_URL` (a business number) is set. There is
+  no contact form and nothing is stored.
 - `/brand` is the brand guidelines page, linked from the footer and not the
   header: the home hero with its own copy and the kit download, then logo
   tiles with a light/dark background switch that also picks the file,
@@ -269,7 +278,7 @@ Performance invariants for public pages (guarded by
   `ClerkProvider` wraps only its routes, never `__root__`, so
   public pages ship no auth client.
 - No WebGL: live halftone is 2D canvas (`HalftoneCanvas`, `HalftoneLens`,
-  `PrintCell`) that only draws on screen, while ink or the hero's story
+  `HalftoneFigure`, `PrintCell`) that only draws on screen, while ink or the hero's story
   moves; marks and
   icons are inline SVG dots; photos are plain lazy `<img>`s. Only the Plus
   Jakarta Sans Latin font is preloaded.
@@ -286,9 +295,9 @@ Performance invariants for public pages (guarded by
   tile, and `print-cell.tsx` (the pure-halftone cell)
 - `src/components/marketing/service-page.tsx` — the one service template
 - `src/components/events`, `src/components/campaign` — events index and the
-  split hero used by `/agendar`
+  booker of `/agendar`
 - `src/components/halftone` — `HalftoneCanvas`, `HalftoneLens`,
-  `HalftoneIcon`, `HalftoneLogo` and the GSAP `Reveal`
+  `HalftoneFigure`, `HalftoneIcon`, `HalftoneLogo` and the GSAP `Reveal`
 - `src/components/ui` — shared shadcn/Base UI primitives; reuse before adding
 - `src/components/wrapped` — the `/wrapped` stories, the halftone press,
   the player, the sign-in gate and the share image
@@ -304,8 +313,8 @@ Performance invariants for public pages (guarded by
 ## UI implementation rules
 
 - Halftone is the accent: the live mark in the heroes, the pure-halftone
-  cells of the bento, the lens over the few real
-  photos, the icons and the ambassador marks. Photos stay real photographs;
+  cells of the bento, the date on the poster of `/agendar`, the lens over
+  the few real photos, the icons and the ambassador marks. Photos stay real photographs;
   never pre-print a whole photo as dots. The hero mark is the one place with
   its own motion and has no resting dot grid.
 - Shape rule: surfaces (cards, cells, photos, the booking tile) are rounded
