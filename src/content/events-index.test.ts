@@ -7,7 +7,7 @@ import { es } from "@/content/es"
 import {
   formatLumaPlace,
   formatLumaWhen,
-  splitCurrentMonthEvents,
+  splitListedEvents,
   splitLumaEvents,
   walterEventsCalendarUrl,
 } from "@/content/luma-event-format"
@@ -36,9 +36,11 @@ describe("events index", () => {
   })
 
   it("lists the public Luma events once, with only published fields", () => {
-    expect(lumaEvents).toHaveLength(55)
-    expect(new Set(lumaEvents.map((event) => event.id)).size).toBe(55)
-    expect(new Set(lumaEvents.map((event) => event.href)).size).toBe(55)
+    // `pnpm events:sync` grows this list, so nothing here pins its length.
+    const total = lumaEvents.length
+    expect(total).toBeGreaterThanOrEqual(65)
+    expect(new Set(lumaEvents.map((event) => event.id)).size).toBe(total)
+    expect(new Set(lumaEvents.map((event) => event.href)).size).toBe(total)
     for (const event of lumaEvents) {
       expect(event.href).toMatch(/^https:\/\/luma\.com\/[a-z0-9-]+$/)
       expect(event.hosts.length).toBeGreaterThan(0)
@@ -98,10 +100,11 @@ describe("events index", () => {
 
   it("sorts upcoming events before past events", () => {
     const { upcoming, past } = splitLumaEvents(fetchedAt)
-    expect(upcoming.map((event) => event.href)).toEqual([
+    expect(upcoming.slice(0, 4).map((event) => event.href)).toEqual([
       "https://luma.com/q0l9hdwo",
       "https://luma.com/0vam8okf",
       "https://luma.com/7qz86dry",
+      "https://luma.com/hmkn0egv",
     ])
     expect(past[0]?.href).toBe("https://luma.com/spacexai-ikz6")
     expect(past).toHaveLength(52)
@@ -110,12 +113,13 @@ describe("events index", () => {
     }
   })
 
-  it("keeps the current month, with upcoming events first", () => {
-    const october = splitCurrentMonthEvents(fetchedAt)
-    expect(october.upcoming.map((event) => event.href)).toEqual([
+  it("lists every upcoming event and the past ones of the month", () => {
+    const october = splitListedEvents(fetchedAt)
+    expect(october.upcoming.slice(0, 4).map((event) => event.href)).toEqual([
       "https://luma.com/q0l9hdwo",
       "https://luma.com/0vam8okf",
       "https://luma.com/7qz86dry",
+      "https://luma.com/hmkn0egv",
     ])
     expect(october.past.map((event) => event.href)).toEqual([
       "https://luma.com/spacexai-ikz6",
@@ -123,17 +127,22 @@ describe("events index", () => {
       "https://luma.com/hrf7a7di",
     ])
 
-    const stillOctober = splitCurrentMonthEvents(
-      new Date("2026-11-01T05:30:00.000Z")
+    const stillOctober = splitListedEvents(new Date("2026-11-01T05:30:00.000Z"))
+    expect(stillOctober.past).toHaveLength(7)
+    // Upcoming ones show before their month starts.
+    expect(stillOctober.upcoming.map((event) => event.name)).toContain(
+      "Grok Bot for Business Owners (San Salvador)"
     )
-    expect(stillOctober.upcoming).toHaveLength(0)
-    expect(stillOctober.past).toHaveLength(6)
 
-    const november = splitCurrentMonthEvents(
-      new Date("2026-11-15T18:00:00.000Z")
+    const december = splitListedEvents(new Date("2026-12-22T18:00:00.000Z"))
+    expect(december.past.map((event) => event.name)).toContain(
+      "Grok Bot for Business Owners (San Salvador)"
     )
-    expect(november.upcoming).toHaveLength(0)
-    expect(november.past).toHaveLength(0)
+
+    expect(splitListedEvents(new Date("2099-01-15T18:00:00.000Z"))).toEqual({
+      upcoming: [],
+      past: [],
+    })
     expect(walterEventsCalendarUrl).toBe("https://luma.com/user/wmoralesdev")
   })
 
@@ -174,6 +183,8 @@ describe("events index", () => {
     const route = readFileSync("src/routes/_site/events/index.tsx", "utf8")
     expect(route).toContain("buildEventsIndexHead")
     expect(route).toContain("<EventsIndex")
+    // Bound to the Spanish route, this throws on `/en/events`.
+    expect(route).not.toContain("Route.useLoaderData")
     expect(route).not.toMatch(
       /googlebot|user-agent|noindex|FAQPage|buildFaqJsonLd/i
     )
@@ -250,7 +261,10 @@ describe("events index", () => {
       "ItemList",
       "ImageGallery",
     ])
-    expect(types.filter((type) => type === "Event")).toHaveLength(6)
+    const listed = splitListedEvents(fetchedAt)
+    expect(events.map((event) => event.url)).toEqual(
+      [...listed.upcoming, ...listed.past].map((event) => event.href)
+    )
     const gallery = document["@graph"].find(
       (node) => node["@type"] === "ImageGallery"
     ) as {
@@ -281,10 +295,15 @@ describe("events index", () => {
       "@type": "Country",
       name: "El Salvador",
     })
-    expect(events.map((event) => event.name)).toEqual([
+    expect(
+      events
+        .filter((event) => event.startDate?.startsWith("2026-10"))
+        .map((event) => event.name)
+    ).toEqual([
       "ElevenCreative Workshop",
       "DevDay Exchange Community: San Salvador",
       "Github Essentials Lab",
+      "??? Cowork",
       "Grok Bot Workshop San Salvador",
       "Grok Bot Meetup San Salvador",
       "Ciudad de Guatemala - Clerk Meetup",
@@ -314,11 +333,11 @@ describe("events index", () => {
     )
   })
 
-  it("publishes no Event nodes when the current month lists none", () => {
+  it("publishes no Event nodes when the page lists none", () => {
     const head = buildEventsIndexHead({
       locale: "es",
       events: es.events,
-      now: new Date("2026-11-15T18:00:00.000Z"),
+      now: new Date("2099-01-15T18:00:00.000Z"),
     })
     const document = JSON.parse(head.scripts[0]?.children ?? "{}") as {
       "@graph": Array<{
@@ -333,6 +352,5 @@ describe("events index", () => {
     const list = document["@graph"].find((node) => node["@type"] === "ItemList")
     expect(events).toEqual([])
     expect(list?.numberOfItems).toBe(0)
-    expect(JSON.stringify(document)).not.toMatch(/2026-12-|2027-/)
   })
 })

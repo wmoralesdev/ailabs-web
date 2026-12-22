@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "halftone:logos": "node scripts/logo-dots.mjs",
     "brand:kit": "tsx scripts/brand-kit.ts",
+    "events:sync": "tsx scripts/events-sync.mts",
     "copy:check": "tsx scripts/copy-length.ts",
     "recap:build": "tsx scripts/recap-build.mts",
     "recap:load": "tsx --env-file=.env scripts/recap-load.mts"

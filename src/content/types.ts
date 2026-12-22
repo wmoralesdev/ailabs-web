@@ -291,7 +291,6 @@ export type EventsIndexContent = {
   lumaLabel: string
   newTabLabel: string
   upcomingEmpty: string
-  monthEmpty: string
   photosLabel: string
   photosCaption: string
   pausePhotos: string

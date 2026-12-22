@@ -1,9 +1,6 @@
 import type { EventsIndexContent, Locale } from "@/content/types"
 import type { LumaEvent } from "@/content/luma-events"
-import {
-  lumaPlaceFields,
-  splitCurrentMonthEvents,
-} from "@/content/luma-event-format"
+import { lumaPlaceFields, splitListedEvents } from "@/content/luma-event-format"
 import type { PageHead } from "@/lib/seo"
 import {
   SITE_NAME,
@@ -121,7 +118,7 @@ export function buildEventsIndexHead(input: {
         }
       : undefined,
   })
-  const listed = splitCurrentMonthEvents(now)
+  const listed = splitListedEvents(now)
   const rendered = [...listed.upcoming, ...listed.past]
   const pageUrl = absolutePageUrl(EVENTS_PATH, locale)
 

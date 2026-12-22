@@ -22,7 +22,7 @@ import {
   formatCurrentMonth,
   formatLumaPlace,
   formatLumaTime,
-  splitCurrentMonthEvents,
+  splitListedEvents,
   walterEventsCalendarUrl,
 } from "@/content/luma-event-format"
 import type { LumaEvent } from "@/content/luma-events"
@@ -84,11 +84,8 @@ const MARQUEE_SPEED = 42
 const sectionTitleClassName =
   "font-display text-3xl leading-tight font-semibold tracking-tight text-foreground sm:text-4xl lg:text-5xl"
 
-const monthTitleClassName =
+const listTitleClassName =
   "font-display text-2xl leading-tight font-semibold tracking-tight text-foreground sm:text-3xl"
-
-const subheadingClassName =
-  "font-display text-lg leading-tight font-semibold tracking-tight sm:text-xl"
 
 const frameClassName =
   "h-60 w-80 shrink-0 overflow-hidden rounded-2xl border border-border bg-muted sm:h-72 sm:w-96 lg:h-80 lg:w-128"
@@ -97,10 +94,6 @@ const frameSizes = "(min-width: 64rem) 32rem, (min-width: 40rem) 24rem, 20rem"
 
 function smallSrc(src: string) {
   return src.replace("/events/community/", "/events/community/sm/")
-}
-
-function fill(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "")
 }
 
 function intlLocale(locale: Locale): string {
@@ -433,11 +426,8 @@ function PhotoMarquee({
 
 function EventsIndex({ locale, content, now }: EventsIndexProps) {
   const copy = content.events
-  const { upcoming, past } = splitCurrentMonthEvents(now)
+  const { upcoming, past } = splitListedEvents(now)
   const monthLabel = formatCurrentMonth(now, locale)
-  const monthInSentence =
-    locale === "es" ? monthLabel.toLocaleLowerCase("es-SV") : monthLabel
-  const monthIsEmpty = upcoming.length === 0 && past.length === 0
   const hero: HomeHeroContent = {
     label: copy.label,
     headline: copy.headline,
@@ -503,56 +493,53 @@ function EventsIndex({ locale, content, now }: EventsIndexProps) {
       ) : null}
 
       <section className="section-y bg-background">
-        <div className={cn(homeShellClassName, "flex flex-col gap-6")}>
-          <h2 id="events-month" className={monthTitleClassName}>
-            {monthLabel}
-          </h2>
-          {monthIsEmpty ? (
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
-              {fill(copy.monthEmpty, { month: monthInSentence })}
-            </p>
-          ) : (
-            <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-              <section
-                aria-labelledby="events-upcoming"
-                className="flex flex-col gap-3"
-              >
-                <h3 id="events-upcoming" className={subheadingClassName}>
-                  {copy.upcomingLabel}
-                </h3>
-                {upcoming.length > 0 ? (
-                  <ul className="flex flex-col gap-3">
-                    {upcoming.map((event) => (
-                      <li key={event.id}>
-                        <EventCard event={event} locale={locale} copy={copy} />
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    {copy.upcomingEmpty}
-                  </p>
-                )}
-              </section>
-              {past.length > 0 ? (
-                <section
-                  aria-labelledby="events-past"
-                  className="flex flex-col gap-3"
-                >
-                  <h3 id="events-past" className={subheadingClassName}>
-                    {copy.pastLabel}
-                  </h3>
-                  <ul className="flex flex-col gap-3">
-                    {past.map((event) => (
-                      <li key={event.id}>
-                        <EventCard event={event} locale={locale} copy={copy} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-            </div>
+        <div
+          className={cn(
+            homeShellClassName,
+            "grid gap-10 lg:grid-cols-2 lg:gap-8"
           )}
+        >
+          <section
+            aria-labelledby="events-upcoming"
+            className="flex flex-col gap-4"
+          >
+            <h2 id="events-upcoming" className={listTitleClassName}>
+              {copy.upcomingLabel}
+            </h2>
+            {upcoming.length > 0 ? (
+              <ul className="flex flex-col gap-3">
+                {upcoming.map((event) => (
+                  <li key={event.id}>
+                    <EventCard event={event} locale={locale} copy={copy} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
+                {copy.upcomingEmpty}
+              </p>
+            )}
+          </section>
+          {past.length > 0 ? (
+            <section
+              aria-labelledby="events-past"
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="events-past" className={listTitleClassName}>
+                  {copy.pastLabel}
+                </h2>
+                <p className="text-sm text-muted-foreground">{monthLabel}</p>
+              </div>
+              <ul className="flex flex-col gap-3">
+                {past.map((event) => (
+                  <li key={event.id}>
+                    <EventCard event={event} locale={locale} copy={copy} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </div>
       </section>
 

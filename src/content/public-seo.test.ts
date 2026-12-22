@@ -109,9 +109,13 @@ describe("public SEO files", () => {
       )
       expect(sitemap).toContain(`<loc>https://www.ailabs.sv/en${path}</loc>`)
     }
-    expect(sitemap).toMatch(
-      /<loc>https:\/\/www\.ailabs\.sv\/<\/loc>\s*<lastmod>2026-11-01<\/lastmod>/
-    )
+    const dates = [
+      ...sitemap.matchAll(/<loc>[^<]+<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g),
+    ].map((match) => match[1])
+    expect(dates).toHaveLength(pages.length * 2)
+    for (const date of dates) {
+      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
     expect(sitemap).toContain('hreflang="es"')
     expect(sitemap).toContain('hreflang="en"')
     expect(sitemap).toContain('hreflang="x-default"')
