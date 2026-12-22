@@ -130,8 +130,16 @@ attendee emails, or any metric the owner has not confirmed.
   example, five FAQs whose first answer is the definition, booking and the
   two related pages plus events. Paths and ids are `src/lib/service-pages.ts`.
 - `/events` reuses the home hero with its own copy, then the two tracks, the
-  photo marquee, the current month from Luma, the WhatsApp community block
-  (`COMMUNITY_WHATSAPP_URL`) and the bridge to the diagnostic.
+  photo marquee, every upcoming Luma event beside the past ones of the current
+  month, the WhatsApp community block
+  (`COMMUNITY_WHATSAPP_URL`) and the bridge to the diagnostic. The events are
+  `src/content/luma-events.json`, written by `pnpm events:sync` from both
+  hosts' public Luma profiles; `.github/workflows/events-sync.yml` runs it
+  daily and commits to `main` when the list changed. Ended events are never
+  rewritten, and events organized by someone else go in `NOT_OURS`.
+- `public/sitemap.xml` carries each page's last real content change in
+  `lastmod`: update it, in both languages, when a page's copy changes. The
+  sync does it for `/events`.
 - `/community` is the home hero with its own copy: the WhatsApp group
   (`COMMUNITY_WHATSAPP_URL`) as the primary button, "Ver eventos" beside it
   and the approval note under them. Nothing else on the page, and it is not

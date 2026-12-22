@@ -329,7 +329,6 @@ export const en: SiteContent = {
     newTabLabel: "Opens in a new tab.",
     upcomingEmpty:
       "No date yet for the next one. When we have it, it goes to the WhatsApp group first.",
-    monthEmpty: "We did not publish any events on Luma in {month}.",
     photosLabel: "Photos from our events",
     photosCaption: "Credit: Ai Labs. Photos from our events in San Salvador.",
     pausePhotos: "Pause photos",

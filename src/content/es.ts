@@ -334,7 +334,6 @@ export const es: SiteContent = {
     newTabLabel: "Se abre en una pestaña nueva.",
     upcomingEmpty:
       "Todavía no hay fecha para el próximo. Cuando la tengamos, sale primero en el grupo de WhatsApp.",
-    monthEmpty: "No publicamos eventos en Luma en {month}.",
     photosLabel: "Fotos de nuestros eventos",
     photosCaption:
       "Crédito: Ai Labs. Fotos de nuestros eventos en San Salvador.",

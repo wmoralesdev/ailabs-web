@@ -130,7 +130,7 @@ export function lumaMonthKey(event: LumaEvent): string {
   }).format(new Date(event.startAt))
 }
 
-/** El Salvador clock. The events page follows this month, not the viewer's. */
+/** El Salvador clock. Past events follow this month, not the viewer's. */
 const SITE_TIME_ZONE = "America/El_Salvador"
 
 /**
@@ -181,15 +181,17 @@ export function splitLumaEvents(now: Date): {
   return splitEvents(lumaEvents, now)
 }
 
-export function splitCurrentMonthEvents(now: Date): {
+/** What `/events` lists: every upcoming event, and this month's past ones. */
+export function splitListedEvents(now: Date): {
   upcoming: Array<LumaEvent>
   past: Array<LumaEvent>
 } {
   const month = currentMonthKey(now)
-  return splitEvents(
-    lumaEvents.filter((event) => lumaMonthKey(event) === month),
-    now
-  )
+  const { upcoming, past } = splitLumaEvents(now)
+  return {
+    upcoming,
+    past: past.filter((event) => lumaMonthKey(event) === month),
+  }
 }
 
 export function groupPastLumaEvents(

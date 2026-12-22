@@ -39,11 +39,13 @@ describe("events index page", () => {
     expect(
       within(upcoming)
         .getAllByRole("link")
+        .slice(0, 4)
         .map((link) => link.getAttribute("href"))
     ).toEqual([
       "https://luma.com/q0l9hdwo",
       "https://luma.com/0vam8okf",
       "https://luma.com/7qz86dry",
+      "https://luma.com/hmkn0egv",
     ])
 
     const devday = within(upcoming).getByRole("link", {
@@ -129,20 +131,18 @@ describe("events index page", () => {
     ).toBeInTheDocument()
   })
 
-  it("says when the current month has no published events", () => {
+  it("says there is no date yet when nothing is upcoming", () => {
     render(
       <EventsIndex
         locale="es"
         content={es}
-        now={new Date("2026-11-15T18:00:00.000Z")}
+        now={new Date("2099-01-15T18:00:00.000Z")}
       />
     )
 
+    expect(screen.getByText(es.events.upcomingEmpty)).toBeInTheDocument()
     expect(
-      screen.getByText("No publicamos eventos en Luma en noviembre de 2026.")
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole("region", { name: "Próximos" })
+      screen.queryByRole("region", { name: "Anteriores" })
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: /Ver calendario/ })

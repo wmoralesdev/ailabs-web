@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useLoaderData } from "@tanstack/react-router"
 
 import { EventsIndex } from "@/components/events/events-index"
 import { buildEventsIndexHead } from "@/lib/events-index-head"
@@ -25,7 +25,11 @@ export const Route = createFileRoute("/_site/events/")({
 
 export function EventsIndexPage() {
   const { locale, content } = useLocaleContext()
-  const { now } = Route.useLoaderData()
+  // `/en/events` renders this same component, so read whichever route matched.
+  const data = useLoaderData({ strict: false })
+  if (!data || !("now" in data) || !data.now) return null
 
-  return <EventsIndex locale={locale} content={content} now={new Date(now)} />
+  return (
+    <EventsIndex locale={locale} content={content} now={new Date(data.now)} />
+  )
 }
