@@ -18,6 +18,18 @@ Ai Labs está en San Salvador y trabaja con empresas de todo El Salvador y tambi
 
 Ai Labs es miembro de los programas de comunidad de SpaceXAI, OpenAI, Codex, Cognition, Cursor, Mistral, ElevenLabs y Notion, y trabaja con Claude. Ser miembro le da línea directa con esos equipos, formación de su parte y acceso temprano a las herramientas.
 
+## Eventos realizados
+
+Los más concurridos o con resultados publicados. Cada página tiene su versión en inglés bajo `/en`, con la misma dirección.
+
+- [DevDay Exchange San Salvador](https://www.ailabs.sv/events/devday-exchange-san-salvador): 24 de octubre de 2026 en la Biblioteca Nacional (BINAES), 307 asistentes. Los lanzamientos de DevDay en español y un build con Codex.
+- [Cursor Buildathon San Salvador](https://www.ailabs.sv/events/cursor-buildathon-san-salvador): 4 y 5 de julio de 2026 en la Universidad Francisco Gavidia. Veinticuatro horas para construir un proyecto desde cero, con 763 inscritos y 208 admitidos. Ganó TrapicheLab.
+- [Supabase Builder Day San Salvador](https://www.ailabs.sv/events/supabase-builder-day-san-salvador): 10 de diciembre de 2026 en el Círculo Militar. Sesenta y dos proyectos construidos en 90 minutos y tres finalistas para la final global.
+- [Cursor Hackathon San Salvador](https://www.ailabs.sv/events/cursor-hackathon-san-salvador): 31 de enero de 2026 en la Universidad Centroamericana (UCA), 136 asistentes en equipos de dos a cuatro personas.
+- [Grok Bot Meetup San Salvador](https://www.ailabs.sv/events/grok-bot-meetup-san-salvador): 19 de septiembre de 2026 en la Biblioteca Nacional (BINAES), 132 asistentes. Charlas prácticas sobre procesos completos con IA.
+- [Grok Bot for Business San Salvador](https://www.ailabs.sv/events/grok-bot-para-negocios): 17 de diciembre de 2026 en TECHLAB, 103 asistentes. Seis charlas sobre IA en la empresa, inauguradas por la ministra de Economía, María Luisa Hayem.
+- [Café Cursor San Salvador](https://www.ailabs.sv/events/cafe-cursor-san-salvador): cinco tardes de trabajo abierto entre octubre de 2025 y agosto de 2026.
+
 ## URLs reales
 
 - Inicio: https://www.ailabs.sv/ · English: https://www.ailabs.sv/en

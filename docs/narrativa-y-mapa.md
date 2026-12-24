@@ -67,6 +67,7 @@ Reglas de redacción que se mantienen aunque AGENTS.md cambie:
 | `/consultoria-de-ia-el-salvador` | Diagnóstico de IA (la puerta de entrada)       | Compradora |
 | `/capacitacion-ia-el-salvador`   | Capacitación en IA para equipos                | Compradora |
 | `/events`                        | Talleres y eventos, el embudo, con WhatsApp    | Audiencia  |
+| `/events/<evento>`               | Los eventos más exitosos, uno por página       | Audiencia  |
 | `/community`                     | Hero del home con el grupo de WhatsApp         | Audiencia  |
 | `/agendar`                       | Reserva del diagnóstico embebida más WhatsApp  | Todos      |
 | `/privacy`, `/terms`             | Legal, reescrito sin base de datos ni cuentas  | Todos      |
@@ -230,7 +231,19 @@ propias tareas, porque es quien sostiene el cambio.
 - El listado de Luma queda como hoy. El WhatsApp de la comunidad vive aquí.
 - Puente a la compradora, una línea: "Si querés esto adentro de tu empresa,
   agendá un diagnóstico."
-- Las fotos de eventos solo se usan en esta página.
+- **Páginas de eventos** (24 dic 2026): solo los más exitosos, los que más
+  gente juntaron o dejaron resultados que mostrar. Hoy son siete: DevDay
+  Exchange, Cursor Buildathon, Supabase Builder Day, Grok Bot Meetup, Cursor
+  Hackathon, Grok Bot for Business y Café Cursor como serie. Cada una cuenta
+  cuándo, dónde, para quién y qué pasó, con las cifras del evento según el
+  reporte de Luma. La asistencia se publica solo donde la entrada se registró
+  completa o Walter dio la cifra (el Hackathon, 136). Sirven para que quien
+  organizó o prestó el lugar tenga una página a la que enlazar.
+- Ninguna sección de esas páginas es una lista de texto a secas (24 dic 2026,
+  Walter: "parece solo una lista y ya"): las charlas van como pósteres, los
+  finalistas como podio y las ediciones con su foto.
+- Las fotos de eventos solo se usan en estas páginas. Walter mandó 89 el 24 dic
+  2026 y 26 están en las páginas de eventos; solo falta Supabase Builder Day.
 
 ## 7. Prueba y fotos
 
@@ -323,7 +336,9 @@ Siguen abiertos:
 - Marcas de Cursor y Cognition en `assets/logos`, en un solo color.
 - Si existe un número de WhatsApp de negocio para el botón secundario.
 - El caso real de antes y después para la página de automatización.
-- Las fotos, si las hay, para capacitación y eventos.
+- Fotos del Supabase Builder Day y una del público del DevDay Exchange.
+- El resto del podio del Cursor Buildathon (ganó TrapicheLab) y del Cursor
+  Hackathon, si aparece: Walter no lo recuerda y no quedó publicado.
 
 ## 12. Orden de ejecución
 

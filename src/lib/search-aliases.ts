@@ -1,3 +1,4 @@
+import { EVENT_PAGE_PATHS } from "@/lib/event-pages"
 import {
   localeFromPathname,
   localizedPath,
@@ -19,6 +20,7 @@ export const PUBLIC_PAGE_PATHS = [
   "/agendar",
   "/community",
   "/brand",
+  ...Object.values(EVENT_PAGE_PATHS),
 ] as const
 
 export type PublicPagePath = (typeof PUBLIC_PAGE_PATHS)[number]

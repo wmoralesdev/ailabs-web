@@ -4,6 +4,7 @@ import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
 
 import type { HomeBookingContent, Locale } from "@/content"
 import { BOOKING_PAGE_PATH, WHATSAPP_URL } from "@/content/booking"
+import type { BookingTopic } from "@/content/booking"
 import { HalftoneCanvas } from "@/components/halftone/halftone-canvas"
 import { localizedPath } from "@/lib/locale-path"
 import { homeShellClassName } from "./home-styles"
@@ -16,9 +17,12 @@ import { homeShellClassName } from "./home-styles"
 export function HomeBooking({
   booking,
   locale,
+  topic,
 }: {
   booking: HomeBookingContent
   locale: Locale
+  /** What the booking page opens with (`?tema=`). */
+  topic?: BookingTopic
 }) {
   return (
     <section
@@ -37,6 +41,7 @@ export function HomeBooking({
         />
         <Link
           to={localizedPath(locale, BOOKING_PAGE_PATH) as never}
+          search={(topic ? { tema: topic } : {}) as never}
           aria-label={booking.cta}
           className="absolute inset-0 z-10 cursor-pointer rounded-3xl outline-offset-[-6px]"
         />

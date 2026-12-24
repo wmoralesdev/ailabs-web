@@ -15,7 +15,8 @@ import {
 
 const EVENTS_PATH = "/events"
 
-function isoInTimeZone(isoUtc: string, timeZone: string): string {
+/** An instant as local time with its offset, the way JSON-LD wants dates. */
+export function isoInTimeZone(isoUtc: string, timeZone: string): string {
   const date = new Date(isoUtc)
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,

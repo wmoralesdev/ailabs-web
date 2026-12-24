@@ -9,13 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as BgRouteImport } from './routes/bg'
 import { Route as EnRouteImport } from './routes/en'
-import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
-import { Route as LocaleSplatRouteImport } from './routes/$locale/$'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteLocaleRouteImport } from './routes/_site/$locale'
 import { Route as SiteAgendarRouteImport } from './routes/_site/agendar'
 import { Route as SiteAutomatizacionIaElSalvadorRouteImport } from './routes/_site/automatizacion-ia-el-salvador'
 import { Route as SiteBrandRouteImport } from './routes/_site/brand'
@@ -26,6 +24,7 @@ import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as SiteWrappedRouteImport } from './routes/_site/wrapped'
 import { Route as EnIndexRouteImport } from './routes/en/index'
+import { Route as EnSplatRouteImport } from './routes/en/$'
 import { Route as EnAgendarRouteImport } from './routes/en/agendar'
 import { Route as EnAutomatizacionIaElSalvadorRouteImport } from './routes/en/automatizacion-ia-el-salvador'
 import { Route as EnBrandRouteImport } from './routes/en/brand'
@@ -35,14 +34,13 @@ import { Route as EnConsultoriaDeIaElSalvadorRouteImport } from './routes/en/con
 import { Route as EnPrivacyRouteImport } from './routes/en/privacy'
 import { Route as EnTermsRouteImport } from './routes/en/terms'
 import { Route as EnWrappedRouteImport } from './routes/en/wrapped'
+import { Route as SiteLocaleIndexRouteImport } from './routes/_site/$locale/index'
+import { Route as SiteLocaleSplatRouteImport } from './routes/_site/$locale/$'
 import { Route as SiteEventsIndexRouteImport } from './routes/_site/events/index'
+import { Route as SiteEventsSlugRouteImport } from './routes/_site/events/$slug'
 import { Route as EnEventsIndexRouteImport } from './routes/en/events/index'
+import { Route as EnEventsSlugRouteImport } from './routes/en/events/$slug'
 
-const LocaleRoute = LocaleRouteImport.update({
-  id: '/$locale',
-  path: '/$locale',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
   getParentRoute: () => rootRouteImport,
@@ -57,19 +55,14 @@ const EnRoute = EnRouteImport.update({
   path: '/en',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LocaleIndexRoute = LocaleIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LocaleRoute,
-} as any)
-const LocaleSplatRoute = LocaleSplatRouteImport.update({
-  id: '/$',
-  path: '/$',
-  getParentRoute: () => LocaleRoute,
-} as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLocaleRoute = SiteLocaleRouteImport.update({
+  id: '/$locale',
+  path: '/$locale',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteAgendarRoute = SiteAgendarRouteImport.update({
@@ -125,6 +118,11 @@ const EnIndexRoute = EnIndexRouteImport.update({
   path: '/',
   getParentRoute: () => EnRoute,
 } as any)
+const EnSplatRoute = EnSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => EnRoute,
+} as any)
 const EnAgendarRoute = EnAgendarRouteImport.update({
   id: '/agendar',
   path: '/agendar',
@@ -173,9 +171,24 @@ const EnWrappedRoute = EnWrappedRouteImport.update({
   path: '/wrapped',
   getParentRoute: () => EnRoute,
 } as any)
+const SiteLocaleIndexRoute = SiteLocaleIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SiteLocaleRoute,
+} as any)
+const SiteLocaleSplatRoute = SiteLocaleSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => SiteLocaleRoute,
+} as any)
 const SiteEventsIndexRoute = SiteEventsIndexRouteImport.update({
   id: '/events/',
   path: '/events/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteEventsSlugRoute = SiteEventsSlugRouteImport.update({
+  id: '/events/$slug',
+  path: '/events/$slug',
   getParentRoute: () => SiteRoute,
 } as any)
 const EnEventsIndexRoute = EnEventsIndexRouteImport.update({
@@ -183,13 +196,17 @@ const EnEventsIndexRoute = EnEventsIndexRouteImport.update({
   path: '/events/',
   getParentRoute: () => EnRoute,
 } as any)
+const EnEventsSlugRoute = EnEventsSlugRouteImport.update({
+  id: '/events/$slug',
+  path: '/events/$slug',
+  getParentRoute: () => EnRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/$locale': typeof LocaleRouteWithChildren
   '/': typeof SiteIndexRoute
   '/bg': typeof BgRoute
   '/en': typeof EnRouteWithChildren
-  '/$locale/$': typeof LocaleSplatRoute
+  '/$locale': typeof SiteLocaleRouteWithChildren
   '/agendar': typeof SiteAgendarRoute
   '/automatizacion-ia-el-salvador': typeof SiteAutomatizacionIaElSalvadorRoute
   '/brand': typeof SiteBrandRoute
@@ -199,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
   '/wrapped': typeof SiteWrappedRoute
+  '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -208,14 +226,16 @@ export interface FileRoutesByFullPath {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
   '/en/wrapped': typeof EnWrappedRoute
-  '/$locale/': typeof LocaleIndexRoute
   '/en/': typeof EnIndexRoute
+  '/$locale/$': typeof SiteLocaleSplatRoute
+  '/events/$slug': typeof SiteEventsSlugRoute
+  '/en/events/$slug': typeof EnEventsSlugRoute
+  '/$locale/': typeof SiteLocaleIndexRoute
   '/events/': typeof SiteEventsIndexRoute
   '/en/events/': typeof EnEventsIndexRoute
 }
 export interface FileRoutesByTo {
   '/bg': typeof BgRoute
-  '/$locale/$': typeof LocaleSplatRoute
   '/agendar': typeof SiteAgendarRoute
   '/automatizacion-ia-el-salvador': typeof SiteAutomatizacionIaElSalvadorRoute
   '/brand': typeof SiteBrandRoute
@@ -225,6 +245,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
   '/wrapped': typeof SiteWrappedRoute
+  '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -234,19 +255,21 @@ export interface FileRoutesByTo {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
   '/en/wrapped': typeof EnWrappedRoute
-  '/$locale': typeof LocaleIndexRoute
   '/': typeof SiteIndexRoute
   '/en': typeof EnIndexRoute
+  '/$locale/$': typeof SiteLocaleSplatRoute
+  '/events/$slug': typeof SiteEventsSlugRoute
+  '/en/events/$slug': typeof EnEventsSlugRoute
+  '/$locale': typeof SiteLocaleIndexRoute
   '/events': typeof SiteEventsIndexRoute
   '/en/events': typeof EnEventsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/$locale': typeof LocaleRouteWithChildren
   '/_site': typeof SiteRouteWithChildren
   '/bg': typeof BgRoute
   '/en': typeof EnRouteWithChildren
-  '/$locale/$': typeof LocaleSplatRoute
+  '/_site/$locale': typeof SiteLocaleRouteWithChildren
   '/_site/agendar': typeof SiteAgendarRoute
   '/_site/automatizacion-ia-el-salvador': typeof SiteAutomatizacionIaElSalvadorRoute
   '/_site/brand': typeof SiteBrandRoute
@@ -256,6 +279,7 @@ export interface FileRoutesById {
   '/_site/privacy': typeof SitePrivacyRoute
   '/_site/terms': typeof SiteTermsRoute
   '/_site/wrapped': typeof SiteWrappedRoute
+  '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
   '/en/brand': typeof EnBrandRoute
@@ -265,20 +289,22 @@ export interface FileRoutesById {
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
   '/en/wrapped': typeof EnWrappedRoute
-  '/$locale/': typeof LocaleIndexRoute
   '/_site/': typeof SiteIndexRoute
   '/en/': typeof EnIndexRoute
+  '/_site/$locale/$': typeof SiteLocaleSplatRoute
+  '/_site/events/$slug': typeof SiteEventsSlugRoute
+  '/en/events/$slug': typeof EnEventsSlugRoute
+  '/_site/$locale/': typeof SiteLocaleIndexRoute
   '/_site/events/': typeof SiteEventsIndexRoute
   '/en/events/': typeof EnEventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/$locale'
     | '/'
     | '/bg'
     | '/en'
-    | '/$locale/$'
+    | '/$locale'
     | '/agendar'
     | '/automatizacion-ia-el-salvador'
     | '/brand'
@@ -288,6 +314,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/wrapped'
+    | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -297,14 +324,16 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/terms'
     | '/en/wrapped'
-    | '/$locale/'
     | '/en/'
+    | '/$locale/$'
+    | '/events/$slug'
+    | '/en/events/$slug'
+    | '/$locale/'
     | '/events/'
     | '/en/events/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/bg'
-    | '/$locale/$'
     | '/agendar'
     | '/automatizacion-ia-el-salvador'
     | '/brand'
@@ -314,6 +343,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/terms'
     | '/wrapped'
+    | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -323,18 +353,20 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/terms'
     | '/en/wrapped'
-    | '/$locale'
     | '/'
     | '/en'
+    | '/$locale/$'
+    | '/events/$slug'
+    | '/en/events/$slug'
+    | '/$locale'
     | '/events'
     | '/en/events'
   id:
     | '__root__'
-    | '/$locale'
     | '/_site'
     | '/bg'
     | '/en'
-    | '/$locale/$'
+    | '/_site/$locale'
     | '/_site/agendar'
     | '/_site/automatizacion-ia-el-salvador'
     | '/_site/brand'
@@ -344,6 +376,7 @@ export interface FileRouteTypes {
     | '/_site/privacy'
     | '/_site/terms'
     | '/_site/wrapped'
+    | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
     | '/en/brand'
@@ -353,15 +386,17 @@ export interface FileRouteTypes {
     | '/en/privacy'
     | '/en/terms'
     | '/en/wrapped'
-    | '/$locale/'
     | '/_site/'
     | '/en/'
+    | '/_site/$locale/$'
+    | '/_site/events/$slug'
+    | '/en/events/$slug'
+    | '/_site/$locale/'
     | '/_site/events/'
     | '/en/events/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  LocaleRoute: typeof LocaleRouteWithChildren
   SiteRoute: typeof SiteRouteWithChildren
   BgRoute: typeof BgRoute
   EnRoute: typeof EnRouteWithChildren
@@ -369,13 +404,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/$locale': {
-      id: '/$locale'
-      path: '/$locale'
-      fullPath: '/$locale'
-      preLoaderRoute: typeof LocaleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_site': {
       id: '/_site'
       path: ''
@@ -397,25 +425,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$locale/': {
-      id: '/$locale/'
-      path: '/'
-      fullPath: '/$locale/'
-      preLoaderRoute: typeof LocaleIndexRouteImport
-      parentRoute: typeof LocaleRoute
-    }
-    '/$locale/$': {
-      id: '/$locale/$'
-      path: '/$'
-      fullPath: '/$locale/$'
-      preLoaderRoute: typeof LocaleSplatRouteImport
-      parentRoute: typeof LocaleRoute
-    }
     '/_site/': {
       id: '/_site/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/$locale': {
+      id: '/_site/$locale'
+      path: '/$locale'
+      fullPath: '/$locale'
+      preLoaderRoute: typeof SiteLocaleRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/agendar': {
@@ -488,6 +509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnIndexRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/$': {
+      id: '/en/$'
+      path: '/$'
+      fullPath: '/en/$'
+      preLoaderRoute: typeof EnSplatRouteImport
+      parentRoute: typeof EnRoute
+    }
     '/en/agendar': {
       id: '/en/agendar'
       path: '/agendar'
@@ -551,11 +579,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnWrappedRouteImport
       parentRoute: typeof EnRoute
     }
+    '/_site/$locale/': {
+      id: '/_site/$locale/'
+      path: '/'
+      fullPath: '/$locale/'
+      preLoaderRoute: typeof SiteLocaleIndexRouteImport
+      parentRoute: typeof SiteLocaleRoute
+    }
+    '/_site/$locale/$': {
+      id: '/_site/$locale/$'
+      path: '/$'
+      fullPath: '/$locale/$'
+      preLoaderRoute: typeof SiteLocaleSplatRouteImport
+      parentRoute: typeof SiteLocaleRoute
+    }
     '/_site/events/': {
       id: '/_site/events/'
       path: '/events'
       fullPath: '/events/'
       preLoaderRoute: typeof SiteEventsIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/events/$slug': {
+      id: '/_site/events/$slug'
+      path: '/events/$slug'
+      fullPath: '/events/$slug'
+      preLoaderRoute: typeof SiteEventsSlugRouteImport
       parentRoute: typeof SiteRoute
     }
     '/en/events/': {
@@ -565,23 +614,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnEventsIndexRouteImport
       parentRoute: typeof EnRoute
     }
+    '/en/events/$slug': {
+      id: '/en/events/$slug'
+      path: '/events/$slug'
+      fullPath: '/en/events/$slug'
+      preLoaderRoute: typeof EnEventsSlugRouteImport
+      parentRoute: typeof EnRoute
+    }
   }
 }
 
-interface LocaleRouteChildren {
-  LocaleSplatRoute: typeof LocaleSplatRoute
-  LocaleIndexRoute: typeof LocaleIndexRoute
+interface SiteLocaleRouteChildren {
+  SiteLocaleSplatRoute: typeof SiteLocaleSplatRoute
+  SiteLocaleIndexRoute: typeof SiteLocaleIndexRoute
 }
 
-const LocaleRouteChildren: LocaleRouteChildren = {
-  LocaleSplatRoute: LocaleSplatRoute,
-  LocaleIndexRoute: LocaleIndexRoute,
+const SiteLocaleRouteChildren: SiteLocaleRouteChildren = {
+  SiteLocaleSplatRoute: SiteLocaleSplatRoute,
+  SiteLocaleIndexRoute: SiteLocaleIndexRoute,
 }
 
-const LocaleRouteWithChildren =
-  LocaleRoute._addFileChildren(LocaleRouteChildren)
+const SiteLocaleRouteWithChildren = SiteLocaleRoute._addFileChildren(
+  SiteLocaleRouteChildren,
+)
 
 interface SiteRouteChildren {
+  SiteLocaleRoute: typeof SiteLocaleRouteWithChildren
   SiteAgendarRoute: typeof SiteAgendarRoute
   SiteAutomatizacionIaElSalvadorRoute: typeof SiteAutomatizacionIaElSalvadorRoute
   SiteBrandRoute: typeof SiteBrandRoute
@@ -592,10 +650,12 @@ interface SiteRouteChildren {
   SiteTermsRoute: typeof SiteTermsRoute
   SiteWrappedRoute: typeof SiteWrappedRoute
   SiteIndexRoute: typeof SiteIndexRoute
+  SiteEventsSlugRoute: typeof SiteEventsSlugRoute
   SiteEventsIndexRoute: typeof SiteEventsIndexRoute
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
+  SiteLocaleRoute: SiteLocaleRouteWithChildren,
   SiteAgendarRoute: SiteAgendarRoute,
   SiteAutomatizacionIaElSalvadorRoute: SiteAutomatizacionIaElSalvadorRoute,
   SiteBrandRoute: SiteBrandRoute,
@@ -606,12 +666,14 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteTermsRoute: SiteTermsRoute,
   SiteWrappedRoute: SiteWrappedRoute,
   SiteIndexRoute: SiteIndexRoute,
+  SiteEventsSlugRoute: SiteEventsSlugRoute,
   SiteEventsIndexRoute: SiteEventsIndexRoute,
 }
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 interface EnRouteChildren {
+  EnSplatRoute: typeof EnSplatRoute
   EnAgendarRoute: typeof EnAgendarRoute
   EnAutomatizacionIaElSalvadorRoute: typeof EnAutomatizacionIaElSalvadorRoute
   EnBrandRoute: typeof EnBrandRoute
@@ -622,10 +684,12 @@ interface EnRouteChildren {
   EnTermsRoute: typeof EnTermsRoute
   EnWrappedRoute: typeof EnWrappedRoute
   EnIndexRoute: typeof EnIndexRoute
+  EnEventsSlugRoute: typeof EnEventsSlugRoute
   EnEventsIndexRoute: typeof EnEventsIndexRoute
 }
 
 const EnRouteChildren: EnRouteChildren = {
+  EnSplatRoute: EnSplatRoute,
   EnAgendarRoute: EnAgendarRoute,
   EnAutomatizacionIaElSalvadorRoute: EnAutomatizacionIaElSalvadorRoute,
   EnBrandRoute: EnBrandRoute,
@@ -636,13 +700,13 @@ const EnRouteChildren: EnRouteChildren = {
   EnTermsRoute: EnTermsRoute,
   EnWrappedRoute: EnWrappedRoute,
   EnIndexRoute: EnIndexRoute,
+  EnEventsSlugRoute: EnEventsSlugRoute,
   EnEventsIndexRoute: EnEventsIndexRoute,
 }
 
 const EnRouteWithChildren = EnRoute._addFileChildren(EnRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  LocaleRoute: LocaleRouteWithChildren,
   SiteRoute: SiteRouteWithChildren,
   BgRoute: BgRoute,
   EnRoute: EnRouteWithChildren,

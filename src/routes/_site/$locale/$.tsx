@@ -1,13 +1,13 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router"
 
 import { isLocale } from "@/content"
 import { rememberLocaleFromPrefix } from "@/lib/locale-preference"
 
-/** `/es/community` → `/community`. `/en/…` is a real page. */
-export const Route = createFileRoute("/$locale/$")({
+/** `/es/community` → `/community`. English paths belong to `/en/$`. */
+export const Route = createFileRoute("/_site/$locale/$")({
   beforeLoad: async ({ params, location }) => {
     if (params.locale !== "es" || !isLocale(params.locale)) {
-      return
+      throw notFound()
     }
 
     await rememberLocaleFromPrefix({ data: { locale: params.locale } })

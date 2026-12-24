@@ -9,6 +9,8 @@ import {
   PlayIcon,
 } from "@hugeicons/core-free-icons"
 
+import { EventHighlights } from "@/components/events/event-highlights"
+import type { EventHighlightsProps } from "@/components/events/event-highlights"
 import { HalftoneIcon } from "@/components/halftone/halftone-icon"
 import { HomeHero } from "@/components/home/home-hero"
 import {
@@ -45,6 +47,8 @@ type EventsIndexProps = {
   locale: Locale
   content: SiteContent
   now: Date
+  /** The finished events that have a page of their own. */
+  highlights?: Omit<EventHighlightsProps, "locale">
 }
 
 const MONTH_LABELS: Record<Locale, readonly string[]> = {
@@ -431,7 +435,7 @@ function PhotoMarquee({
   )
 }
 
-function EventsIndex({ locale, content, now }: EventsIndexProps) {
+function EventsIndex({ locale, content, now, highlights }: EventsIndexProps) {
   const copy = content.events
   const { upcoming, past } = splitCurrentMonthEvents(now)
   const monthLabel = formatCurrentMonth(now, locale)
@@ -492,6 +496,8 @@ function EventsIndex({ locale, content, now }: EventsIndexProps) {
           ))}
         </ul>
       </section>
+
+      {highlights ? <EventHighlights locale={locale} {...highlights} /> : null}
 
       {copy.photos.length > 0 ? (
         <section

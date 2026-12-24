@@ -10,7 +10,10 @@
 // it refuses dashes used as connectors. Exits 1 when anything is off.
 import { en } from "../src/content/en"
 import { es } from "../src/content/es"
-import type { SiteContent } from "../src/content/types"
+import { eventPagesEn } from "../src/content/event-pages-en"
+import { eventPagesEs } from "../src/content/event-pages-es"
+import type { EventPagesContent, SiteContent } from "../src/content/types"
+import { EVENT_PAGE_IDS } from "../src/lib/event-pages"
 
 type Check = {
   path: string
@@ -45,7 +48,10 @@ const THIRD_PERSON = {
 
 const DASH = /[–—]|\s--\s/
 
-function collect(content: SiteContent): {
+function collect(
+  content: SiteContent,
+  eventPages: EventPagesContent
+): {
   checks: Check[]
   groups: { path: string; texts: string[] }[]
   voice: { path: string; text: string }[]
@@ -171,6 +177,62 @@ function collect(content: SiteContent): {
   )
   add("events.communityBody", events.communityBody, BUDGET.cardLine)
 
+  add("eventPages.indexTitle", eventPages.indexTitle, BUDGET.sectionTitle)
+  add("eventPages.closing.title", eventPages.closing.title, BUDGET.sectionTitle)
+  add("eventPages.closing.body", eventPages.closing.body, BUDGET.ctaBody)
+  for (const id of EVENT_PAGE_IDS) {
+    const page = eventPages.pages[id]
+    const at = `eventPages.${id}`
+    add(`${at}.metaTitle`, page.metaTitle, BUDGET.metaTitle)
+    add(`${at}.metaDescription`, page.metaDescription, BUDGET.metaDescription)
+    add(`${at}.headline`, page.headline, BUDGET.h1)
+    add(`${at}.lead`, page.lead, BUDGET.lead)
+    for (const key of ["line", "when", "where", "who", "unitNote"] as const) {
+      add(`${at}.${key}`, page[key], BUDGET.listLine)
+    }
+    if (page.partners) {
+      add(`${at}.partners`, page.partners, BUDGET.listLine)
+    }
+    add(`${at}.storyTitle`, page.storyTitle, BUDGET.sectionTitle)
+    page.story.forEach((step, i) =>
+      add(`${at}.story[${i}].body`, step.body, BUDGET.stepBody)
+    )
+    group(
+      `${at}.story[].body`,
+      page.story.map((step) => step.body)
+    )
+    page.photos?.forEach((alt, i) =>
+      add(`${at}.photos[${i}]`, alt, BUDGET.cardLine)
+    )
+    if (page.answers) {
+      add(`${at}.answers.title`, page.answers.title, BUDGET.sectionTitle)
+      add(`${at}.answers.note`, page.answers.note, BUDGET.cardLine)
+    }
+    if (page.ledger) {
+      add(`${at}.ledger.title`, page.ledger.title, BUDGET.sectionTitle)
+      if (page.ledger.note) {
+        add(`${at}.ledger.note`, page.ledger.note, BUDGET.cardLine)
+      }
+      page.ledger.rows.forEach((row, i) => {
+        if (row.detail) {
+          add(`${at}.ledger.rows[${i}].detail`, row.detail, BUDGET.listLine)
+        }
+      })
+      // The talks: posters side by side, each with a sentence about it.
+      const talks = page.ledger.rows.filter((row) => row.by)
+      if (talks.length > 0) {
+        group(
+          `${at}.ledger.rows[].detail`,
+          talks.map((row) => row.detail ?? "")
+        )
+      }
+    }
+    if (page.closing) {
+      add(`${at}.closing.title`, page.closing.title, BUDGET.sectionTitle)
+      add(`${at}.closing.body`, page.closing.body, BUDGET.ctaBody)
+    }
+  }
+
   add("community.metaTitle", community.metaTitle, BUDGET.metaTitle)
   add(
     "community.metaDescription",
@@ -256,11 +318,11 @@ function collect(content: SiteContent): {
 }
 
 let failures = 0
-for (const [locale, content] of [
-  ["es", es],
-  ["en", en],
+for (const [locale, content, eventPages] of [
+  ["es", es, eventPagesEs],
+  ["en", en, eventPagesEn],
 ] as const) {
-  const { checks, groups, voice } = collect(content)
+  const { checks, groups, voice } = collect(content, eventPages)
   for (const { path, text, max, min } of checks) {
     const length = text.length
     if (length > max || (min !== undefined && length < min)) {

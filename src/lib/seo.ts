@@ -1,4 +1,4 @@
-import type { Locale } from "@/content"
+import type { Locale, SiteContent } from "@/content"
 import { localizedPath } from "@/lib/locale-path"
 
 /** Host that returns the public site. Canonical URLs use www. */
@@ -162,6 +162,16 @@ export function buildPageMeta({
       ...(noindex ? [] : hreflangLinks(path)),
     ],
     scripts: [],
+  }
+}
+
+/** A page that does not exist: it says so in the tab and stays unindexed. */
+export function buildNotFoundHead(content: SiteContent): { meta: HeadMeta[] } {
+  return {
+    meta: [
+      { title: brandedTitle(content.microcopy.notFoundTitle) },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }
 }
 

@@ -1,6 +1,6 @@
 /**
  * Public events hosted on https://luma.com/user/irenehl and
- * https://luma.com/user/wmoralesdev, fetched 2026-10-28.
+ * https://luma.com/user/wmoralesdev, fetched 2026-12-24.
  * The same event on both profiles is listed once. Fields Luma did not
  * publish are omitted.
  */
@@ -27,6 +27,180 @@ export type LumaEvent = {
 }
 
 export const lumaEvents: ReadonlyArray<LumaEvent> = [
+  {
+    id: "evt-3u7jGmjogDSHMFH",
+    name: "ElevenCreative Build Night",
+    startAt: "2026-12-19T00:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/h4eno9db",
+    hosts: ["Daniela Huezo", "Eleven Creative", "Walter Morales"],
+    endAt: "2026-12-19T03:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "Una noche para crear con IA de voz y audio.",
+  },
+  {
+    id: "evt-lizXKHq2QcsP8nk",
+    name: "Grok Bot for Business Owners (San Salvador)",
+    startAt: "2026-12-17T23:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/spacexai-9ewn",
+    hosts: [
+      "Walter Morales",
+      "Daniela Huezo",
+      "Josué López",
+      "Gabriel Alexander Campos Salamanca",
+      "Melanie Menendez",
+    ],
+    endAt: "2026-12-18T02:00:00.000Z",
+    place: {
+      venueEs: "TECHLAB - Centro de Tecnología en Transformación Digital",
+      venueEn: "TECHLAB - Digital Transformation Technology Center",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary:
+      "Tu negocio ya corre en WhatsApp, Excel y correos. En este taller práctico de 3 horas vas a ordenar ese trabajo con Grok Bot y vas a sacar una primera versión de esa idea que querés probar con clientes.",
+  },
+  {
+    id: "evt-ecDB5YvB4ZRRrA6",
+    name: "Devin Meetup San Salvador",
+    startAt: "2026-12-12T21:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/9xhs0wzo",
+    hosts: [
+      "Walter Morales",
+      "Daniela Huezo",
+      "Devin",
+      "Matt Bergland",
+      "nader dabit",
+      "Josué López",
+    ],
+    endAt: "2026-12-13T01:00:00.000Z",
+    place: {
+      venueEs: "Biblioteca Nacional de El Salvador (BINAES)",
+      venueEn: "National Library of El Salvador",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary:
+      "Una tarde de charlas sobre Devin, el AI software engineer de Cognition, y de conocer a la gente que está construyendo con IA en El Salvador.",
+  },
+  {
+    id: "evt-pxC2QrjXhgvI1eR",
+    name: "Supabase Builder Day × Codex Community: San Salvador",
+    startAt: "2026-12-10T22:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/supabase-builder-day-san-salvador",
+    hosts: ["Carol Monroe", "Walter Morales", "Daniela Huezo", "Josué López"],
+    endAt: "2026-12-11T02:00:00.000Z",
+    place: {
+      venueEs: "Círculo Militar",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "One day. 14 cities. 90 minutes to build, ship, and win.",
+  },
+  {
+    id: "evt-eHdoXxamUy07VZr",
+    name: "??? Cowork",
+    startAt: "2026-12-04T20:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/73aid94z",
+    hosts: ["Walter Morales", "Daniela Huezo"],
+    endAt: "2026-12-05T02:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "???",
+  },
+  {
+    id: "evt-SxLQyNAki5cPK7A",
+    name: "??? Cowork",
+    startAt: "2026-11-26T20:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/okcqqulb",
+    hosts: ["Walter Morales", "Daniela Huezo"],
+    endAt: "2026-11-27T02:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "???",
+  },
+  {
+    id: "evt-7mK2CDgJ0oVFCz6",
+    name: "NASA Space Apps Challenge San Salvador 2026",
+    startAt: "2026-11-14T15:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/05rf0nrj",
+    hosts: [
+      "Nery Durán",
+      "Rodrigo Garciaguirre",
+      "Carlos Rauda",
+      "Walter Morales",
+      "Karen Stefany Sánchez Pocasangre",
+    ],
+    endAt: "2026-11-16T05:59:00.000Z",
+    place: {
+      venueEs: "Universidad Francisco Gavidia",
+      venueEn: "Francisco Gavidia University",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+  },
+  {
+    id: "evt-zpGOGSmpeT2e46y",
+    name: "??? Cowork",
+    startAt: "2026-11-13T20:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/jn0vmj2m",
+    hosts: ["Walter Morales"],
+    endAt: "2026-11-14T02:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "???",
+  },
+  {
+    id: "evt-rzpkv4r0ciJSWJW",
+    name: "Devin Cowork San Salvador",
+    startAt: "2026-11-06T20:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/y6fiuvqw",
+    hosts: ["Walter Morales", "Devin", "Matt Bergland", "nader dabit"],
+    endAt: "2026-11-07T02:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary:
+      "Un día para trabajar con Devin, no para escucharlo en una tarima.",
+  },
+  {
+    id: "evt-AgmyKqTQ3Ge5KFG",
+    name: "??? Cowork",
+    startAt: "2026-10-30T20:00:00.000Z",
+    timezone: "America/El_Salvador",
+    href: "https://luma.com/hmkn0egv",
+    hosts: ["Walter Morales", "Daniela Huezo"],
+    endAt: "2026-10-31T02:00:00.000Z",
+    place: {
+      venueEs: "Presidente Plaza",
+      cityEs: "San Salvador",
+      countryEs: "El Salvador",
+    },
+    summary: "???",
+  },
   {
     id: "evt-IEXcfnMQAjyAcDg",
     name: "Github Essentials Lab",
