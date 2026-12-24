@@ -29,21 +29,33 @@ type EventHighlightsProps = {
   items: ReadonlyArray<EventHighlight>
 }
 
+/** An event without photos stands as a print, which never has to load. */
+function hasPhoto(id: EventPageId) {
+  return EVENT_PAGE_FACTS[id].photos.length > 0
+}
+
 /**
  * The finished events that have a page. Below `lg` each row carries its photo.
  * From `lg` the photo and the figure of the row under the pointer or the
  * keyboard focus stand beside the list, as they open its page.
  */
 function EventHighlights({ locale, title, items }: EventHighlightsProps) {
-  // The rows seen so far, the current one last: each photo loads when its row
-  // is first pointed at and covers the one before it.
+  // The rows seen so far, the current one last, and the photos already here.
+  // Beside the list goes the last row seen whose photo is here, so none shows
+  // half painted.
   const [seen, setSeen] = useState<ReadonlyArray<number>>([0])
+  const [loaded, setLoaded] = useState<ReadonlyArray<number>>([0])
   const current = seen[seen.length - 1]
+  const shown = seen
+    .filter((i) => loaded.includes(i) || !hasPhoto(items[i].id))
+    .at(-1)
   const show = (index: number) => {
     if (index !== current) {
       setSeen([...seen.filter((other) => other !== index), index])
     }
   }
+  const load = (index: number) =>
+    setLoaded((done) => (done.includes(index) ? done : [...done, index]))
 
   return (
     <Reveal
@@ -109,15 +121,31 @@ function EventHighlights({ locale, title, items }: EventHighlightsProps) {
             data-reveal
             className="flex flex-col gap-4 max-lg:hidden lg:col-span-5"
           >
-            <div className="relative flex-1 overflow-clip rounded-4xl">
-              {seen.map((index) => (
-                <EventCover
-                  key={items[index].id}
-                  id={items[index].id}
-                  sizes="42vw"
-                  className="absolute inset-0 rounded-none transition-opacity duration-300 lg:rounded-none motion-safe:starting:opacity-0"
-                />
-              ))}
+            <div className="relative isolate flex-1 overflow-clip rounded-4xl">
+              {items.map((item, index) =>
+                // The first photo to arrive lets the other rows load theirs.
+                seen.includes(index) || loaded.length > 1 ? (
+                  <div
+                    key={item.id}
+                    onLoad={() => load(index)}
+                    // The one that leaves stays under the next until its fade
+                    // ends, then hides. The one on top has no transition, or
+                    // leaving early would cut that wait short.
+                    className={cn(
+                      "absolute inset-0 motion-safe:duration-300",
+                      index === shown
+                        ? "z-1 transition-none motion-safe:animate-in motion-safe:fade-in-0"
+                        : "invisible motion-safe:transition-[visibility]"
+                    )}
+                  >
+                    <EventCover
+                      id={item.id}
+                      sizes="42vw"
+                      className="size-full rounded-none lg:rounded-none"
+                    />
+                  </div>
+                ) : null
+              )}
             </div>
             <div
               data-halftone-surface
