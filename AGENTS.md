@@ -13,8 +13,8 @@ planning documents.
   research behind the training formats. Change the deck and the module
   together.
 - Customer-facing copy lives in `src/content/es.ts`, `src/content/en.ts`,
-  `src/content/service-pages-{es,en}.ts`; the shared contract is
-  `src/content/types.ts`. Length budgets and voice are enforced by
+  `src/content/service-pages-{es,en}.ts`, `src/content/event-pages-{es,en}.ts`;
+  the shared contract is `src/content/types.ts`. Length budgets and voice are enforced by
   `pnpm copy:check` (`scripts/copy-length.ts`).
 - Design tokens, theme mappings and global utilities live in
   `src/styles.css`. Layout and behavior live in `src/components` and
@@ -65,9 +65,13 @@ per tool. Client data stays in the client's accounts. The community
 programs (copy: "somos miembros de los programas de comunidad", never
 "embajadores") are SpaceXAI, OpenAI, Codex, Cognition, Cursor, Mistral, ElevenLabs
 and Notion; Claude is a tool we work with, not one of those programs. The only
-public number is "más de 60 eventos de IA desde 2025". Never publish
-"personas formadas", "empresas representadas", client names taken from
-attendee emails, or any metric the owner has not confirmed.
+public number about the company is "más de 60 eventos de IA desde 2025". An
+event page may print that event's own figures, taken from the owner's Luma
+report of 2026-12-24: attendance only where check-in was complete or the owner
+gave the figure (the Cursor Hackathon's 136), never added up across events.
+Never publish "personas formadas", "empresas
+representadas", client names taken from attendee emails, or any metric the
+owner has not confirmed.
 
 ## Brand and content
 
@@ -100,7 +104,8 @@ attendee emails, or any metric the owner has not confirmed.
   events). Service openings print the Ai Labs mark as halftone instead of a
   photo, and the booking page prints the chosen date. Photos are chosen by the owner. No generic robot,
   neon-brain, server-room or AI-gradient imagery; reuse `public/brand`
-  assets as they are.
+  assets as they are. Event photos go up as the owner sends them; only
+  selfies that came out mirrored are flipped back.
 
 ## Current application
 
@@ -109,7 +114,9 @@ attendee emails, or any metric the owner has not confirmed.
   "Agendar diagnóstico" button to `/agendar`. The footer is a rounded sheet in
   the fixed `--brand-sheet` dark grey, the same in both themes, revealed from
   under the page and ending in the translucent "get curious" line. The 404
-  offers home and booking.
+  (`SiteNotFound`) is a lilac poster with its number printed as live halftone,
+  in the page's language and inside the chrome; it offers home and booking.
+  Unknown URLs reach it through `_site/$locale` and `en/$`.
 - Locale is in the URL. Spanish is the default at the unprefixed paths;
   English lives under `/en/…` with the same slugs. Unprefixed URLs always
   return Spanish, including to crawlers; `/es/*` 301s to the unprefixed
@@ -130,8 +137,30 @@ attendee emails, or any metric the owner has not confirmed.
   example, five FAQs whose first answer is the definition, booking and the
   two related pages plus events. Paths and ids are `src/lib/service-pages.ts`.
 - `/events` reuses the home hero with its own copy, then the two tracks, the
-  photo marquee, the current month from Luma, the WhatsApp community block
-  (`COMMUNITY_WHATSAPP_URL`) and the bridge to the diagnostic.
+  list of the biggest events, the photo marquee, the current month from Luma,
+  the WhatsApp community block (`COMMUNITY_WHATSAPP_URL`) and the bridge to
+  the diagnostic. Each row of that list carries the event's photo; from `lg`
+  the photo and the figure of the row under the pointer or the focus stand
+  beside the list instead (`event-highlights.tsx`).
+- `/events/<slug>` tells how one finished event went, only for the ones that
+  drew the most people or left results to show; the rest stay on Luma. One
+  template (`src/components/events/event-page.tsx`): the opening, with the
+  event's figure printed as live halftone under its first photo; what happened
+  in three tiles, each a photo or a print on the lilac poster, and the photos
+  left over; the `ledger`, each kind in its own form (talks as a wall of
+  posters, finalists as a podium, the editions of a series with a photo of
+  each); what the people who signed up answered; three other events; and the
+  home's booking tile with the page's words. No section is a bare list of
+  text: the owner turned that down. Paths and order are
+  `src/lib/event-pages.ts`; figures, Luma ids, links, photos and what each tile
+  or row shows are `src/content/event-pages.ts`, with the pictures to print in
+  `src/lib/halftone-glyphs.ts`; the words are `event-pages-{es,en}.ts`, loaded
+  only by these routes and `/events`, so they stay out of `SiteContent`. The
+  photos live in `public/events/<slug>/` (`focus` says what a crop keeps)
+  beside two copies of the first one: `share.jpg`, 1200x630 for link previews,
+  and `thumb.webp`, 480x360 for the lists on phones. A new page also goes in
+  `public/sitemap.xml`, `public/llms.txt` and the decks. The retired
+  microsites do not come back as event pages.
 - `/community` is the home hero with its own copy: the WhatsApp group
   (`COMMUNITY_WHATSAPP_URL`) as the primary button, "Ver eventos" beside it
   and the approval note under them. Nothing else on the page, and it is not
@@ -294,8 +323,8 @@ Performance invariants for public pages (guarded by
 - `src/components/home` — hero, ambassadors, offers, method, FAQ, booking
   tile, and `print-cell.tsx` (the pure-halftone cell)
 - `src/components/marketing/service-page.tsx` — the one service template
-- `src/components/events`, `src/components/campaign` — events index and the
-  booker of `/agendar`
+- `src/components/events`, `src/components/campaign` — events index, the
+  event pages and the booker of `/agendar`
 - `src/components/halftone` — `HalftoneCanvas`, `HalftoneLens`,
   `HalftoneFigure`, `HalftoneIcon`, `HalftoneLogo` and the GSAP `Reveal`
 - `src/components/ui` — shared shadcn/Base UI primitives; reuse before adding
@@ -313,9 +342,11 @@ Performance invariants for public pages (guarded by
 ## UI implementation rules
 
 - Halftone is the accent: the live mark in the heroes, the pure-halftone
-  cells of the bento, the date on the poster of `/agendar`, the lens over
-  the few real photos, the icons and the ambassador marks. Photos stay real photographs;
-  never pre-print a whole photo as dots. The hero mark is the one place with
+  cells of the bento, the date on the poster of `/agendar`, the figures and
+  pictures of the event pages and the number on the 404 (all on
+  `posterClassName`; the talk posters add three more fields), the lens
+  over the few real photos, the icons and the ambassador marks. Photos stay
+  real photographs; never pre-print a whole photo as dots. The hero mark is the one place with
   its own motion and has no resting dot grid.
 - Shape rule: surfaces (cards, cells, photos, the booking tile) are rounded
   (`rounded-2xl`/`rounded-3xl`), inputs and menus small radii, buttons full
@@ -391,6 +422,11 @@ this brief; do not let new files add to them.
 - Add the Cursor and Cognition marks to `assets/logos` and run
   `pnpm halftone:logos`, then list them in `home.ambassadors.logos`.
 - Rewrite `/terms` and `/privacy` for a site that stores nothing.
+- Send photos of the Supabase Builder Day, the only event page without them,
+  and one of the DevDay Exchange audience.
+- The rest of the podium of the Cursor Hackathon and of the Buildathon
+  (TrapicheLab won it): the owner does not remember them. If the names turn up
+  they go in a `ledger` like Supabase's.
 - Provide one real before-and-after for the automation page
   (`servicePages.automation.example`) and any photos worth adding.
 - Turn on Google and GitHub as social connections in the Clerk dashboard

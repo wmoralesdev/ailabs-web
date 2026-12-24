@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { HalftoneFigure } from "@/components/halftone/halftone-figure"
+import { posterClassName } from "@/components/home/home-styles"
 import type { BookerContent, Locale } from "@/content"
 import { upperFirst } from "@/lib/booking-format"
 import { cn } from "@/lib/utils"
@@ -55,9 +56,9 @@ function BookingPoster({
       data-home-entrance
       data-halftone-surface
       className={cn(
-        "relative grid grid-rows-[auto_auto_1fr] gap-x-4 gap-y-0.5 overflow-clip rounded-3xl bg-lilac px-5 py-4 text-ink",
-        "[--ht-ink:var(--ink)] [--ht-lit:var(--brand-purple-soft)] [--ht-mid:var(--purple-ink)] dark:[--ht-lit:var(--brand-purple)]",
-        "lg:sticky lg:top-[calc(var(--site-header-height)+0.25rem)] lg:col-start-2 lg:row-span-full lg:row-start-1 lg:flex lg:h-[calc(100svh-var(--site-header-height)-1.5rem)] lg:flex-col lg:gap-4 lg:self-start lg:rounded-4xl lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
+        posterClassName,
+        "relative grid grid-rows-[auto_auto_1fr] gap-x-4 gap-y-0.5 px-5 py-4",
+        "lg:sticky lg:top-[calc(var(--site-header-height)+0.25rem)] lg:col-start-2 lg:row-span-full lg:row-start-1 lg:flex lg:h-[calc(100svh-var(--site-header-height)-1.5rem)] lg:flex-col lg:gap-4 lg:self-start lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
         step === "pick" && "min-h-35 grid-cols-[minmax(0,1fr)_50%] md:min-h-56",
         step === "form" &&
           "min-h-29 grid-cols-[minmax(0,1fr)_38%] max-lg:order-first",

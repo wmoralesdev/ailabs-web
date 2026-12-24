@@ -1,3 +1,4 @@
+import type { EventPageId } from "../lib/event-pages"
 import type { EventPhoto } from "./event-photos"
 
 export const LOCALES = ["en", "es"] as const
@@ -303,6 +304,86 @@ export type EventsIndexContent = {
   communityHint: string
   bridgeTitle: string
   bridgeCta: string
+}
+
+export type EventPageBlock = {
+  title: string
+  body: string
+}
+
+export type EventLedgerRow = {
+  /** The talk, the project or the date. */
+  label: string
+  /** Who gave the talk. */
+  by?: string
+  detail?: string
+  /** Their company, the place it took or how many people came. */
+  value: string
+}
+
+/**
+ * One finished event told as a page (`/events/<slug>`): opening, how it went,
+ * what people answered or what came out of it, and the booking call. Figures,
+ * photos and links do not change with the language: `event-pages.ts`.
+ */
+export type EventPageContent = {
+  metaTitle: string
+  /** 110–160 characters. */
+  metaDescription: string
+  /** Short name, for the lists and the breadcrumb. */
+  name: string
+  /** Month and place, for the list on `/events`. */
+  line: string
+  headline: string
+  lead: string
+  when: string
+  where: string
+  who: string
+  /** Who organized it with us. */
+  partners?: string
+  /** The word over the figure on the poster: its month. */
+  stamp: string
+  /** What the printed figure counts. */
+  unit: string
+  unitNote: string
+  storyTitle: string
+  story: readonly [EventPageBlock, EventPageBlock, EventPageBlock]
+  /** What each photo shows, for its alt text. The files are in `event-pages.ts`. */
+  photos?: ReadonlyArray<string>
+  /** What people answered when they signed up. */
+  answers?: {
+    title: string
+    note: string
+    labels: ReadonlyArray<string>
+  }
+  /**
+   * What there is to show of it: the talks, the finalists or the editions of a
+   * series. `ledger` in `event-pages.ts` says which, and what goes with each
+   * row.
+   */
+  ledger?: {
+    title: string
+    note?: string
+    rows: ReadonlyArray<EventLedgerRow>
+  }
+  /** Replaces the shared closing call. */
+  closing?: EventPageBlock
+}
+
+/** Loaded by the event routes on their own, so it is not in `SiteContent`. */
+export type EventPagesContent = {
+  /** Title of the list on `/events`. */
+  indexTitle: string
+  whenLabel: string
+  whereLabel: string
+  whoLabel: string
+  partnersLabel: string
+  lumaCta: string
+  closing: EventPageBlock
+  closingCta: string
+  moreTitle: string
+  allLabel: string
+  pages: Record<EventPageId, EventPageContent>
 }
 
 /**

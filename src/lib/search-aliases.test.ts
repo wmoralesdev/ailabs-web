@@ -208,7 +208,7 @@ describe("search aliases", () => {
   })
 
   it("is a server 301 on the locale matcher for aliases, not a second page", () => {
-    const localeRoute = readFileSync("src/routes/$locale.tsx", "utf8")
+    const localeRoute = readFileSync("src/routes/_site/$locale.tsx", "utf8")
     const start = readFileSync("src/start.ts", "utf8")
     const routeTree = readFileSync("src/routeTree.gen.ts", "utf8")
     expect(localeRoute).toContain("statusCode: 301")

@@ -1,13 +1,18 @@
 import { useEffect, useRef } from "react"
 
+import type { HalftoneGlyph } from "@/lib/halftone-glyphs"
 import { onThemeChange } from "@/lib/theme-change"
 import { cn } from "@/lib/utils"
 
 type HalftoneFigureProps = {
   /** Short text to print, such as the day of the month. */
   text?: string
+  /** A picture to print, from `halftoneGlyphs`. */
+  glyph?: HalftoneGlyph
   /** Prints a tick over whatever `text` says. */
   check?: boolean
+  /** Prints `text` as large as the box allows, even a narrow "1". */
+  fill?: boolean
   className?: string
 }
 
@@ -31,7 +36,10 @@ const MIN_WIDTH_EM = 1.08
 const RIPPLE_MS = 240
 
 type Figure =
-  { kind: "mark" } | { kind: "check" } | { kind: "text"; text: string }
+  | { kind: "mark" }
+  | { kind: "check" }
+  | { kind: "text"; text: string; fill: boolean }
+  | { kind: "glyph"; glyph: HalftoneGlyph }
 
 type Press = {
   print: (figure: Figure) => void
@@ -134,7 +142,7 @@ function createPress(
       const markH = mark.naturalHeight * scale
       g.drawImage(
         mark,
-        atRight() ? width - markW : 0,
+        startOf(width - markW),
         (height - markH) / 2,
         markW,
         markH
@@ -155,6 +163,22 @@ function createPress(
       g.stroke()
       return true
     }
+    if (figure.kind === "glyph") {
+      const { box, fill, line, lineWidth = 3, cut } = figure.glyph
+      const unit = Math.min(width / box[0], height / box[1])
+      g.translate(startOf(width - box[0] * unit), (height - box[1] * unit) / 2)
+      g.scale(unit, unit)
+      g.lineWidth = lineWidth
+      g.lineCap = "round"
+      g.lineJoin = "round"
+      if (fill) g.fill(new Path2D(fill))
+      if (line) g.stroke(new Path2D(line))
+      if (cut) {
+        g.globalCompositeOperation = "destination-out"
+        g.fill(new Path2D(cut))
+      }
+      return true
+    }
     if (!fontReady) return false
     const set = (size: number) => {
       g.font = `700 ${size}px ${FACE}, sans-serif`
@@ -169,23 +193,23 @@ function createPress(
           (probe.actualBoundingBoxLeft + probe.actualBoundingBoxRight || 1),
         height /
           (probe.actualBoundingBoxAscent + probe.actualBoundingBoxDescent || 1),
-        width / (MIN_WIDTH_EM * 100)
+        figure.fill ? Infinity : width / (MIN_WIDTH_EM * 100)
       ) * 98.5
     set(size)
     const box = g.measureText(figure.text)
+    const inkWidth = box.actualBoundingBoxLeft + box.actualBoundingBoxRight
     g.fillText(
       figure.text,
-      atRight()
-        ? width - box.actualBoundingBoxRight - SUB / 2
-        : box.actualBoundingBoxLeft + SUB / 2,
+      box.actualBoundingBoxLeft + SUB / 2 + startOf(width - inkWidth - SUB),
       (height + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2
     )
     return true
   }
 
-  /** The figure sits where text would: `text-right` moves it to that side. */
-  function atRight() {
-    return getComputedStyle(wrap).textAlign === "right"
+  /** The figure sits where text would: `text-center` and `text-right` move it. */
+  function startOf(free: number) {
+    const align = getComputedStyle(wrap).textAlign
+    return align === "right" ? free : align === "center" ? free / 2 : 0
   }
 
   /** Reads the figure into the grid: each dot's ink and the relief it is on. */
@@ -424,7 +448,7 @@ function createPress(
 
 /**
  * A figure printed as halftone in light and shade, like the hero mark: short
- * text, a tick or, until there is something to say, the Ai Labs mark. When it
+ * text, a picture, a tick or, with nothing to say, the Ai Labs mark. When it
  * changes, the dots grow and shrink into the next one, rippling from the upper
  * left; the pointer over the closest `[data-halftone-surface]` moves the lamp.
  * Inks come from CSS: `--ht-lit`, `--ht-mid` and `--ht-ink`, as hex colours.
@@ -433,7 +457,9 @@ function createPress(
  */
 function HalftoneFigure({
   text,
+  glyph,
   check = false,
+  fill = false,
   className,
 }: HalftoneFigureProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -454,11 +480,13 @@ function HalftoneFigure({
     pressRef.current?.print(
       check
         ? { kind: "check" }
-        : text
-          ? { kind: "text", text }
-          : { kind: "mark" }
+        : glyph
+          ? { kind: "glyph", glyph }
+          : text
+            ? { kind: "text", text, fill }
+            : { kind: "mark" }
     )
-  }, [text, check])
+  }, [text, glyph, check, fill])
 
   return (
     <div ref={wrapRef} aria-hidden="true" className={cn("relative", className)}>

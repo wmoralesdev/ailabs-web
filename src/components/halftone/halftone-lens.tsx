@@ -6,10 +6,15 @@ import { cn } from "@/lib/utils"
 type HalftoneLensProps = {
   /** Path of a same-origin photo, e.g. `/carousel/23.webp`. */
   src: string
+  /** Smaller copies of the same photo, for `sizes` to choose from. */
+  srcSet?: string
   alt: string
   width: number
   height: number
   sizes: string
+  /** What stays in view when the box crops the photo, in percent from the
+   * left and the top (`object-position`). Centred by default. */
+  focus?: readonly [x: number, y: number]
   className?: string
   style?: React.CSSProperties
   priority?: boolean
@@ -17,6 +22,8 @@ type HalftoneLensProps = {
 
 /** Dot pitch inside the lens, in CSS pixels. */
 const CELL = 7
+
+const CENTER = [50, 50] as const
 
 function smoothstep(a: number, b: number, v: number) {
   const t = Math.min(Math.max((v - a) / (b - a), 0), 1)
@@ -34,22 +41,28 @@ function smoothstep(a: number, b: number, v: number) {
  */
 function HalftoneLens({
   src,
+  srcSet,
   alt,
   width,
   height,
   sizes,
+  focus = CENTER,
   className,
   style,
   priority = false,
 }: HalftoneLensProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [focusX, focusY] = focus
 
   useEffect(() => {
     const wrap = wrapRef.current
+    // The photo on the page, not a second copy: a lazy one stays lazy.
+    const image = imageRef.current
     const canvas = canvasRef.current
     const ctx = canvas?.getContext("2d")
-    if (!wrap || !canvas || !ctx) return
+    if (!wrap || !image || !canvas || !ctx) return
     if (
       typeof window.matchMedia !== "function" ||
       typeof ResizeObserver !== "function"
@@ -63,7 +76,6 @@ function HalftoneLens({
     let cols = 0
     let rows = 0
     let lum: Uint8ClampedArray | null = null
-    let image: HTMLImageElement | null = null
     let paper = ""
     let ink = ""
     let raf = 0
@@ -93,7 +105,13 @@ function HalftoneLens({
       const iw = image.naturalWidth * scale
       const ih = image.naturalHeight * scale
       octx.filter = "grayscale(1) contrast(1.15)"
-      octx.drawImage(image, (cols - iw) / 2, (rows - ih) / 2, iw, ih)
+      octx.drawImage(
+        image,
+        ((cols - iw) * focusX) / 100,
+        ((rows - ih) * focusY) / 100,
+        iw,
+        ih
+      )
       const data = octx.getImageData(0, 0, cols, rows).data
       lum = new Uint8ClampedArray(cols * rows)
       for (let i = 0; i < cols * rows; i++) lum[i] = data[i * 4]
@@ -211,11 +229,7 @@ function HalftoneLens({
 
     readColors()
     resize()
-    image = new Image()
-    image.decoding = "async"
-    image.onload = () => sample()
-    image.src = src
-
+    image.addEventListener("load", sample)
     const ro = new ResizeObserver(() => {
       resize()
       draw()
@@ -232,6 +246,7 @@ function HalftoneLens({
 
     return () => {
       cancelAnimationFrame(raf)
+      image.removeEventListener("load", sample)
       ro.disconnect()
       offTheme()
       wrap.removeEventListener("pointerenter", onEnter)
@@ -239,7 +254,7 @@ function HalftoneLens({
       wrap.removeEventListener("pointerleave", onLeave)
       wrap.removeEventListener("pointerdown", onDown)
     }
-  }, [src])
+  }, [focusX, focusY])
 
   return (
     <div
@@ -251,7 +266,9 @@ function HalftoneLens({
       )}
     >
       <img
+        ref={imageRef}
         src={src}
+        srcSet={srcSet}
         alt={alt}
         width={width}
         height={height}
@@ -259,6 +276,7 @@ function HalftoneLens({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         className="absolute inset-0 size-full object-cover"
+        style={{ objectPosition: `${focusX}% ${focusY}%` }}
       />
       <canvas
         ref={canvasRef}

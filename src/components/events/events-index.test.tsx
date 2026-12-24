@@ -44,6 +44,7 @@ describe("events index page", () => {
       "https://luma.com/q0l9hdwo",
       "https://luma.com/0vam8okf",
       "https://luma.com/7qz86dry",
+      "https://luma.com/hmkn0egv",
     ])
 
     const devday = within(upcoming).getByRole("link", {
@@ -134,12 +135,12 @@ describe("events index page", () => {
       <EventsIndex
         locale="es"
         content={es}
-        now={new Date("2026-11-15T18:00:00.000Z")}
+        now={new Date("2025-07-15T18:00:00.000Z")}
       />
     )
 
     expect(
-      screen.getByText("No publicamos eventos en Luma en noviembre de 2026.")
+      screen.getByText("No publicamos eventos en Luma en julio de 2025.")
     ).toBeInTheDocument()
     expect(
       screen.queryByRole("region", { name: "Próximos" })

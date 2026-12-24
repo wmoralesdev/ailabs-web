@@ -30,6 +30,10 @@ const homeHeadingClassName =
 const homeDisplayClassName =
   "display text-foreground text-4xl sm:text-5xl md:text-6xl"
 
+/** Lilac poster for a `HalftoneFigure`: the field and the inks it prints in. */
+const posterClassName =
+  "overflow-clip rounded-3xl bg-lilac text-ink [--ht-ink:var(--ink)] [--ht-lit:var(--brand-purple-soft)] [--ht-mid:var(--purple-ink)] lg:rounded-4xl dark:[--ht-lit:var(--brand-purple)]"
+
 export {
   homePillClassName,
   homeCardClassName,
@@ -40,4 +44,5 @@ export {
   homeBandPaddingClassName,
   homeHeadingClassName,
   homeDisplayClassName,
+  posterClassName,
 }

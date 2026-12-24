@@ -75,7 +75,7 @@
   </url>
   <url>
     <loc>https://www.ailabs.sv/events</loc>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events" />
@@ -84,12 +84,138 @@
   </url>
   <url>
     <loc>https://www.ailabs.sv/en/events</loc>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/devday-exchange-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/devday-exchange-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/devday-exchange-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/devday-exchange-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/devday-exchange-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/devday-exchange-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/devday-exchange-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/devday-exchange-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/cursor-buildathon-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cursor-buildathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cursor-buildathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cursor-buildathon-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/cursor-buildathon-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cursor-buildathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cursor-buildathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cursor-buildathon-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/supabase-builder-day-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/supabase-builder-day-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/supabase-builder-day-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/supabase-builder-day-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/supabase-builder-day-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/supabase-builder-day-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/supabase-builder-day-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/supabase-builder-day-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/grok-bot-meetup-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/grok-bot-meetup-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/grok-bot-meetup-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/grok-bot-meetup-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/grok-bot-meetup-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/grok-bot-meetup-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/grok-bot-meetup-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/grok-bot-meetup-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/cursor-hackathon-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cursor-hackathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cursor-hackathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cursor-hackathon-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/cursor-hackathon-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cursor-hackathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cursor-hackathon-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cursor-hackathon-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/grok-bot-para-negocios</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/grok-bot-para-negocios" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/grok-bot-para-negocios" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/grok-bot-para-negocios" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/grok-bot-para-negocios</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/grok-bot-para-negocios" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/grok-bot-para-negocios" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/grok-bot-para-negocios" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/events/cafe-cursor-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cafe-cursor-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cafe-cursor-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cafe-cursor-san-salvador" />
+  </url>
+  <url>
+    <loc>https://www.ailabs.sv/en/events/cafe-cursor-san-salvador</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.ailabs.sv/events/cafe-cursor-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ailabs.sv/en/events/cafe-cursor-san-salvador" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ailabs.sv/events/cafe-cursor-san-salvador" />
   </url>
   <url>
     <loc>https://www.ailabs.sv/community</loc>

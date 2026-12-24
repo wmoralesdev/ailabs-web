@@ -1,6 +1,5 @@
 import {
   HeadContent,
-  Link,
   Scripts,
   createRootRoute,
   useRouterState,
@@ -62,55 +61,8 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: appCss },
     ],
   }),
-  notFoundComponent: RootNotFound,
   shellComponent: RootDocument,
 })
-
-const rootNotFoundLinkClassName =
-  "bg-primary text-primary-foreground focus-visible:ring-ring/50 inline-flex h-11 items-center rounded-md px-5 text-sm font-medium transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:outline-none"
-
-function RootNotFound() {
-  const { content } = Route.useRouteContext()
-
-  return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="page-gutter section-y mx-auto min-h-dvh max-w-content"
-    >
-      <title>{content.meta.title}</title>
-      <meta name="robots" content="noindex, nofollow" />
-      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-        404
-      </p>
-      <div className="mt-4 flex flex-col gap-2">
-        <h1
-          lang="en"
-          className="font-display text-4xl font-semibold tracking-tight text-foreground md:text-5xl"
-        >
-          Page not found
-        </h1>
-        <p
-          lang="es"
-          className="font-display text-2xl font-semibold tracking-tight text-foreground"
-        >
-          Página no encontrada
-        </p>
-      </div>
-      <p lang="en" className="mt-6 max-w-prose text-lg text-muted-foreground">
-        That page doesn&rsquo;t exist. Head back to the home page.
-      </p>
-      <p lang="es" className="mt-2 max-w-prose text-lg text-muted-foreground">
-        Esa página no existe. Vuelve a la página de inicio.
-      </p>
-      <div className="mt-8 flex flex-wrap gap-4">
-        <Link to="/" lang="es" className={rootNotFoundLinkClassName}>
-          Inicio
-        </Link>
-      </div>
-    </main>
-  )
-}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const lang = useRouterState({
