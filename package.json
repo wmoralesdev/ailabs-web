@@ -17,7 +17,9 @@
     "brand:kit": "tsx scripts/brand-kit.ts",
     "copy:check": "tsx scripts/copy-length.ts",
     "recap:build": "tsx scripts/recap-build.mts",
-    "recap:load": "tsx --env-file=.env scripts/recap-load.mts"
+    "recap:load": "tsx --env-file=.env scripts/recap-load.mts",
+    "testimonials": "tsx --env-file=.env scripts/testimonials.mts",
+    "testimonials:setup": "tsx --env-file=.env scripts/testimonials.mts setup"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

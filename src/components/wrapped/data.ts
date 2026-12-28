@@ -1,4 +1,7 @@
 import type { Locale, WrappedContent } from "@/content/types"
+import { fill } from "@/lib/fill"
+
+export { fill }
 
 /**
  * What one person's year looks like to the `/wrapped` stories, and the
@@ -427,16 +430,6 @@ export function formats(locale: Locale) {
 export type Formats = ReturnType<typeof formats>
 
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-
-/** Puts values into a content template's `{placeholders}`. */
-export function fill(
-  template: string,
-  values: Record<string, string | number>
-): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in values ? String(values[key]) : match
-  )
-}
 
 /* ---------- what a year has enough for ---------- */
 

@@ -13,7 +13,8 @@ planning documents.
   research behind the training formats. Change the deck and the module
   together.
 - Customer-facing copy lives in `src/content/es.ts`, `src/content/en.ts`,
-  `src/content/service-pages-{es,en}.ts`, `src/content/event-pages-{es,en}.ts`;
+  `src/content/service-pages-{es,en}.ts`, `src/content/event-pages-{es,en}.ts`,
+  `src/content/testimonial-{es,en}.ts`;
   the shared contract is `src/content/types.ts`. Length budgets and voice are enforced by
   `pnpm copy:check` (`scripts/copy-length.ts`).
 - Design tokens, theme mappings and global utilities live in
@@ -203,6 +204,21 @@ owner has not confirmed.
   The kit `public/brand/ailabs-brand-kit.zip` holds only Ai Labs artwork and
   is rebuilt with `pnpm brand:kit` whenever a logo file changes. No clear
   space, minimum size or brand contact until the owner sets them.
+- `/testimonio` (`/en/testimonio`) is the form where people leave a
+  testimonial. The owner sends the link over WhatsApp, so it is `noindex` and
+  stays out of the sitemap, the header, the footer and `llms.txt`;
+  `?evento=<slug>` arrives with that event chosen and puts its name and photo in
+  the link preview. From `lg` a lilac poster beside the form shows the
+  testimonial while it is written: an opening quotation mark as live halftone,
+  the words, the name and what the person does, never an invented example. Below
+  `lg` the form is alone and the poster comes with the confirmation. What is
+  not sent yet stays in `sessionStorage`; the permission is ticked by hand every
+  time. The rules are `src/lib/testimonial.ts`, read by the form and again by
+  `src/server/testimonials.ts`, which writes the `testimonials` table in Neon:
+  each row arrives `pending`, with the sentence the person agreed to, at most
+  three per email a day and 200 an hour. Nothing is published by itself. The
+  owner reads them in the terminal with `pnpm testimonials`, after creating the
+  table once with `pnpm testimonials:setup`; they never go to a file.
 - `/terms` and `/privacy` still describe the retired member profiles and
   must be rewritten; the footer hides them while `legal.status` is a draft.
 - Retired routes 301 in `src/lib/search-aliases.ts`: `/aperture*`, `/me`, `/u/*`, `/campus-leader` and the old event microsites
@@ -286,26 +302,28 @@ owner has not confirmed.
   `VITE_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` the middleware stays off
   and `/wrapped` shows a neutral notice (in `vite dev` it plays the most
   active member's figures); the rest of the site never needs
-  env vars.
-- The site persists nothing else: no payments, no analytics. Neon is read
-  only by `/wrapped`, which writes nothing. Keep it that
-  way unless the owner decides otherwise.
+  env vars, except `/testimonio`, which cannot store without `DATABASE_URL`.
+- The site persists the testimonials and nothing else: no payments, no
+  analytics. Neon is written only by `/testimonio` and read only by `/wrapped`,
+  which writes nothing. Keep it that way unless the owner decides otherwise.
 
 ## Stack
 
 - React 19 and strict TypeScript, TanStack Start and TanStack Router on
   Vite, Tailwind CSS v4 with shadcn/Base UI primitives, Vitest and Testing
   Library, pnpm. The build needs no environment variables; `/wrapped` needs
-  `VITE_RECAP_ENABLED=true`, the two Clerk keys and `DATABASE_URL`.
+  `VITE_RECAP_ENABLED=true`, the two Clerk keys and `DATABASE_URL`, and
+  `/testimonio` needs `DATABASE_URL`.
 
 Performance invariants for public pages (guarded by
 `src/lib/performance-guards.test.ts`):
 
 - The root `beforeLoad` resolves the locale from the pathname with
   `createIsomorphicFn`, so client navigation never waits on a server
-  function. Clerk and the Neon driver stay scoped to `/wrapped`:
+  function. Clerk stays scoped to `/wrapped`:
   `ClerkProvider` wraps only its routes, never `__root__`, so
-  public pages ship no auth client.
+  public pages ship no auth client. The Neon driver stays in `src/server`, for
+  `/wrapped` and `/testimonio`, and never reaches the browser.
 - No WebGL: live halftone is 2D canvas (`HalftoneCanvas`, `HalftoneLens`,
   `HalftoneFigure`, `PrintCell`) that only draws on screen, while ink or the hero's story
   moves; marks and
@@ -330,7 +348,10 @@ Performance invariants for public pages (guarded by
 - `src/components/ui` — shared shadcn/Base UI primitives; reuse before adding
 - `src/components/wrapped` — the `/wrapped` stories, the halftone press,
   the player, the sign-in gate and the share image
-- `src/server` — server functions; `recap.ts` reads the `recap_*` tables
+- `src/components/testimonial` — the form, the poster and the page of
+  `/testimonio`
+- `src/server` — server functions; `recap.ts` reads the `recap_*` tables and
+  `testimonials.ts` writes `testimonials`
 - `src/content` — localized content, the contract, event photo lists and
   `booking.ts`
 - `src/lib` — SEO helpers, search aliases, service page ids, logo dots
@@ -421,7 +442,9 @@ this brief; do not let new files add to them.
   `src/content/booking.ts`.
 - Add the Cursor and Cognition marks to `assets/logos` and run
   `pnpm halftone:logos`, then list them in `home.ambassadors.logos`.
-- Rewrite `/terms` and `/privacy` for a site that stores nothing.
+- Rewrite `/terms` and `/privacy` for a site that stores only the testimonials.
+- Before sharing `/testimonio`: `DATABASE_URL` in production and one run of
+  `pnpm testimonials:setup` against that database.
 - Send photos of the Supabase Builder Day, the only event page without them,
   and one of the DevDay Exchange audience.
 - The rest of the podium of the Cursor Hackathon and of the Buildathon

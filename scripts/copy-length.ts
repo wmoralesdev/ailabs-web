@@ -12,7 +12,13 @@ import { en } from "../src/content/en"
 import { es } from "../src/content/es"
 import { eventPagesEn } from "../src/content/event-pages-en"
 import { eventPagesEs } from "../src/content/event-pages-es"
-import type { EventPagesContent, SiteContent } from "../src/content/types"
+import { testimonialEn } from "../src/content/testimonial-en"
+import { testimonialEs } from "../src/content/testimonial-es"
+import type {
+  EventPagesContent,
+  SiteContent,
+  TestimonialContent,
+} from "../src/content/types"
 import { EVENT_PAGE_IDS } from "../src/lib/event-pages"
 
 type Check = {
@@ -50,7 +56,8 @@ const DASH = /[–—]|\s--\s/
 
 function collect(
   content: SiteContent,
-  eventPages: EventPagesContent
+  eventPages: EventPagesContent,
+  testimonial: TestimonialContent
 ): {
   checks: Check[]
   groups: { path: string; texts: string[] }[]
@@ -251,6 +258,31 @@ function collect(
   add("booking.body", booking.body, BUDGET.lead)
   add("booking.booker.submitNote", booking.booker.submitNote, BUDGET.cardLine)
 
+  add("testimonial.metaTitle", testimonial.metaTitle, BUDGET.metaTitle)
+  add(
+    "testimonial.metaDescription",
+    testimonial.metaDescription,
+    BUDGET.metaDescription
+  )
+  add("testimonial.headline", testimonial.headline, BUDGET.h1)
+  add("testimonial.lead", testimonial.lead, BUDGET.lead)
+  add("testimonial.consent", testimonial.consent, BUDGET.faqAnswer)
+  add("testimonial.sentBody", testimonial.sentBody, BUDGET.lead)
+  for (const key of [
+    "quoteHint",
+    "roleHint",
+    "emailHint",
+    "linkedinHint",
+  ] as const) {
+    add(`testimonial.${key}`, testimonial[key], BUDGET.listLine)
+  }
+  for (const [key, line] of Object.entries(testimonial.problems)) {
+    add(`testimonial.problems.${key}`, line, BUDGET.listLine)
+  }
+  for (const [key, line] of Object.entries(testimonial.failures)) {
+    add(`testimonial.failures.${key}`, line, BUDGET.cardLine)
+  }
+
   add("brand.metaTitle", brand.metaTitle, BUDGET.metaTitle)
   add("brand.metaDescription", brand.metaDescription, BUDGET.metaDescription)
   add("brand.headline", brand.headline, BUDGET.h1)
@@ -318,11 +350,11 @@ function collect(
 }
 
 let failures = 0
-for (const [locale, content, eventPages] of [
-  ["es", es, eventPagesEs],
-  ["en", en, eventPagesEn],
+for (const [locale, content, eventPages, testimonial] of [
+  ["es", es, eventPagesEs, testimonialEs],
+  ["en", en, eventPagesEn, testimonialEn],
 ] as const) {
-  const { checks, groups, voice } = collect(content, eventPages)
+  const { checks, groups, voice } = collect(content, eventPages, testimonial)
   for (const { path, text, max, min } of checks) {
     const length = text.length
     if (length > max || (min !== undefined && length < min)) {

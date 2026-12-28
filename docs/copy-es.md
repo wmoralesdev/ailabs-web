@@ -554,6 +554,34 @@ que abre solo el código de esta página, grande. No aparece en el header.
 - Agenda, envío: "Confirmar diagnóstico", "Reservando", "Te mandamos la invitación al correo con el enlace."; errores "Falta este dato.", "Elegí una opción.", "Revisá el correo.", "Ese horario ya no está disponible. Elegí otro." y "No pudimos reservar. Probá de nuevo en un momento."
 - Agenda, confirmación: "Listo, te esperamos", "Te mandamos la invitación con el enlace de la videollamada a {correo}.", "Ver o cambiar la reserva"
 
+## Testimonio `/testimonio`
+
+Sin indexar y fuera del menú, del pie y del sitemap: se llega por el enlace que
+manda Walter, casi siempre por WhatsApp. El formulario va a la izquierda y, desde
+`lg`, un póster lila a la derecha muestra el testimonio mientras se escribe, bajo
+una comilla en semitono; nunca un ejemplo inventado. En el teléfono el póster
+llega con la confirmación. `?evento=<slug>` deja elegido ese evento y pone su
+nombre y su foto en la vista previa del enlace. Se guarda en Neon como pendiente
+y nada se publica solo.
+
+- Meta title: "Contanos cómo te fue | Ai Labs"
+- Meta title con `?evento=`: "{evento}: contanos cómo te fue | Ai Labs"
+- Meta description: "Dejá tu testimonio de un evento, un taller o un proyecto con Ai Labs. Toma dos minutos y lo leemos antes de publicarlo en el sitio."
+- H1: "Contanos cómo te fue"
+- Lead: "Si estuviste en un evento, un taller o un proyecto con nosotros, tu experiencia ayuda a otra persona a decidirse. Toma dos minutos."
+- Campo 1: "¿En cuál estuviste?", "Elegí una opción"; los siete eventos con página, "Otro evento o taller" y "Un proyecto o capacitación en mi empresa"
+- Campo 2: "Tu experiencia", "Qué querías resolver, qué te llevaste y qué cambió después, con tus palabras."; debajo, la cuenta: "Entre 40 y 500 caracteres", "{n} de 40 como mínimo", "{n} de 500", "{n} de 500, recortalo un poco"
+- Campo 3: "Nombre y apellido"
+- Campo 4: "¿A qué te dedicás?", "Sale junto a tu nombre. Por ejemplo, gerente de ventas."
+- Campo 5: "Correo", "No se publica. Lo usamos solo si hay que corregir algo con vos."
+- Campo 6: "LinkedIn (opcional)", "Nos ayuda a confirmar quién escribe. No lo publicamos sin preguntarte."
+- Permiso, casilla que nunca llega marcada y frase que se guarda con cada testimonio: "Soy mayor de edad y acepto que Ai Labs publique este texto, con mi nombre y a qué me dedico, en su sitio y sus redes. Puedo pedir que lo cambien o lo quiten cuando quiera."
+- Botón: "Enviar testimonio", "Enviando"
+- Errores, cada uno bajo su campo: "Decinos en cuál estuviste.", "Escribí al menos {mínimo} caracteres.", "Tiene que caber en {máximo} caracteres.", "Falta este dato.", "Revisá el correo.", "Pegá el enlace de tu perfil, como linkedin.com/in/tu-nombre, o dejalo vacío.", "Necesitamos tu permiso para publicarlo."
+- No se envió: "No se pudo enviar. Lo que escribiste sigue aquí; probá de nuevo.", "Ahora mismo no podemos recibir testimonios. Guardá tu texto y probá más tarde.", "Hoy ya recibimos tres testimonios con este correo. Guardá tu texto y probá mañana.", "Nos están llegando muchos a la vez. Guardá tu texto y probá en una hora."
+- Póster vacío: "Escribí y miralo aquí", "Tu nombre", "A qué te dedicás"
+- Confirmación: "Gracias, {nombre}", "Ya lo recibimos. Lo leemos antes de publicarlo y, si hay que corregir algo, te escribimos a {correo}.", "Ver eventos" → `/events`
+
 ## Marca `/brand`
 
 El hero del home con su propio copy y la descarga del kit (`/brand/ailabs-brand-kit.zip`, se rehace con `pnpm brand:kit`). Después, en este orden: logo, usos incorrectos, color, tipografía, semitono, fotografía, cómo escribimos y uso de la marca. No aparece en el header; el footer la enlaza. Sin contacto hasta que haya un correo de marca.

@@ -34,15 +34,16 @@ describe("performance guards", () => {
     expect(pkg.dependencies.three).toBeUndefined()
   })
 
-  it("keeps auth and the database scoped to /wrapped: no payment client", () => {
+  it("keeps auth and the database out of the public pages: no payment client", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
     const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
-    // Clerk and Neon back the signed-in /wrapped only; the rest of the site
-    // persists nothing. No ORM, other driver or payment client may come back.
+    // Clerk backs the signed-in /wrapped only. Neon backs /wrapped, which only
+    // reads, and the form of /testimonio, the one thing the site stores. No
+    // ORM, other driver or payment client may come back.
     expect(
       names.filter((name) => /prisma|^pg$|^postgres$|wompi/.test(name))
     ).toEqual([])
@@ -69,7 +70,10 @@ describe("performance guards", () => {
     )
       .trim()
       .split("\n")
-    expect(neonUsers).toEqual(["src/server/recap.ts"])
+    expect(neonUsers).toEqual([
+      "src/server/recap.ts",
+      "src/server/testimonials.ts",
+    ])
     // /wrapped is behind a feature flag on both locales; /recap is gone.
     expect(existsSync("src/routes/_site/recap.tsx")).toBe(false)
     expect(existsSync("src/routes/en/recap.tsx")).toBe(false)

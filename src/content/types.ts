@@ -387,6 +387,63 @@ export type EventPagesContent = {
 }
 
 /**
+ * The testimonial form (`/testimonio`), loaded by its own routes, so it is not
+ * in `SiteContent`. The page fills in what is in braces.
+ */
+export type TestimonialContent = {
+  metaTitle: string
+  metaDescription: string
+  /** Title of the link to one `{event}` (`?evento=`). */
+  eventMetaTitle: string
+  headline: string
+  lead: string
+  eventLabel: string
+  eventPlaceholder: string
+  /** The two answers that are not an event with a page. */
+  otherEvent: string
+  companyWork: string
+  quoteLabel: string
+  quoteHint: string
+  /** Under the text while it grows, with its `{n}` characters. */
+  quoteCount: { empty: string; short: string; ok: string; long: string }
+  nameLabel: string
+  roleLabel: string
+  roleHint: string
+  emailLabel: string
+  emailHint: string
+  linkedinLabel: string
+  linkedinHint: string
+  /** What the person agrees to. The server stores this same sentence. */
+  consent: string
+  submit: string
+  submitting: string
+  /** What is wrong, under its own field. */
+  problems: {
+    missing: string
+    event: string
+    short: string
+    long: string
+    email: string
+    linkedin: string
+    consent: string
+  }
+  /** Why it was not sent, over the button. */
+  failures: {
+    failed: string
+    unavailable: string
+    limitedByEmail: string
+    limitedByTotal: string
+  }
+  /** The poster before anybody writes: never an invented quote or person. */
+  posterInvite: string
+  posterName: string
+  posterRole: string
+  sentTitle: string
+  sentBody: string
+  sentCta: string
+}
+
+/**
  * WhatsApp community page (`/community`): the home hero with its own copy, the
  * group invite as the primary action, the announcements channel beside it and
  * a QR of the page. The URLs live in `src/content/booking.ts`.

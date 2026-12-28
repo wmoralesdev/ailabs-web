@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react"
-import type { ComponentProps, FormEvent, ReactNode, RefObject } from "react"
+import type { FormEvent } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 
-import { Input } from "@/components/ui/input"
+import {
+  Field,
+  Labelled,
+  fieldClassName,
+  problemClassName,
+} from "@/components/campaign/form-fields"
 import { Textarea } from "@/components/ui/textarea"
 import type { BookerContent, Locale } from "@/content"
 import { BOOKING_ROLE_OPTIONS, BOOKING_TOPIC_OPTIONS } from "@/content/booking"
@@ -23,10 +28,6 @@ type BookingFormProps = {
   onBooked: (result: BookingResult, email: string) => void
   onRejected: () => void
 }
-
-/** 16px type, so phones do not zoom into a field. */
-const fieldClassName =
-  "rounded-lg bg-[#fff] text-base md:text-base dark:bg-surface"
 
 /** What is wrong, by field name. */
 type Problems = Partial<Record<string, string>>
@@ -274,68 +275,6 @@ function BookingForm({
   )
 }
 
-type LabelledProps = {
-  label: string
-  hint?: string
-  problem?: string
-  children: (props: {
-    id: string
-    "aria-invalid"?: true
-    "aria-describedby"?: string
-  }) => ReactNode
-}
-
-/** A label over its control, with the hint or what is wrong under it. */
-function Labelled({ label, hint, problem, children }: LabelledProps) {
-  const id = useId()
-  const note = problem ?? hint
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-small font-semibold">
-        {label}
-      </label>
-      {children({
-        id,
-        "aria-invalid": problem ? true : undefined,
-        "aria-describedby": note ? `${id}-note` : undefined,
-      })}
-      {note ? (
-        <p
-          id={`${id}-note`}
-          className={`text-[0.8125rem] leading-snug ${problem ? "font-semibold text-destructive" : "text-muted-foreground"}`}
-        >
-          {note}
-        </p>
-      ) : null}
-    </div>
-  )
-}
-
-function Field({
-  label,
-  hint,
-  problem,
-  fieldRef,
-  ...input
-}: Omit<LabelledProps, "children"> & {
-  fieldRef?: RefObject<HTMLInputElement | null>
-} & Omit<ComponentProps<"input">, "size" | "ref">) {
-  return (
-    <Labelled label={label} hint={hint} problem={problem}>
-      {(props) => (
-        <Input
-          ref={fieldRef}
-          {...input}
-          {...props}
-          size="xl"
-          required
-          className={cn(fieldClassName, "h-12")}
-        />
-      )}
-    </Labelled>
-  )
-}
-
 type ChipsProps = {
   legend: string
   name: string
@@ -372,10 +311,7 @@ function Chips({ legend, name, problem, options }: ChipsProps) {
         ))}
       </div>
       {problem ? (
-        <p
-          id={`${id}-note`}
-          className="mt-1.5 text-[0.8125rem] leading-snug font-semibold text-destructive"
-        >
+        <p id={`${id}-note`} className={cn(problemClassName, "mt-1.5")}>
           {problem}
         </p>
       ) : null}

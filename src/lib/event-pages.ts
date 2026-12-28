@@ -22,6 +22,11 @@ export const EVENT_PAGE_IDS = Object.keys(
   EVENT_PAGE_PATHS
 ) as ReadonlyArray<EventPageId>
 
+/** What comes after `/events/` in the address of an event's page. */
+export function eventPageSlug(id: EventPageId): string {
+  return EVENT_PAGE_PATHS[id].slice("/events/".length)
+}
+
 /** The page behind `/events/<slug>`, or undefined when there is none. */
 export function eventPageId(slug: string): EventPageId | undefined {
   return EVENT_PAGE_IDS.find((id) => EVENT_PAGE_PATHS[id] === `/events/${slug}`)
