@@ -1,5 +1,4 @@
 import type { Locale } from "@/content"
-import { eventPageId } from "@/lib/event-pages"
 
 /**
  * What a testimonial has to be. The form of `/testimonio` reads what was
@@ -8,27 +7,22 @@ import { eventPageId } from "@/lib/event-pages"
  * accept what the other refuses.
  */
 
-/** Answers to the first question that are not an event with a page. */
-export const OTHER_EVENT = "otro"
-export const COMPANY_WORK = "empresa"
-
-/** Characters allowed, counted as Postgres counts them: an emoji is not two. */
+/**
+ * Characters allowed, counted as Postgres counts them: an emoji is not two. The
+ * text is one or two sentences on purpose: a longer one is not read on a page.
+ */
 export const TESTIMONIAL_LIMITS = {
-  quote: { min: 40, max: 500 },
+  quote: { min: 20, max: 160 },
   name: { min: 2, max: 80 },
-  role: { min: 2, max: 100 },
+  role: { min: 2, max: 80 },
 } as const
-
-/** An address longer than this cannot receive mail. */
-const EMAIL_MAX = 254
 
 /** Nobody writes this much in one field; the rest is not even looked at. */
 const RAW_MAX = 10_000
 
-export type TestimonialField =
-  "event" | "quote" | "name" | "role" | "email" | "linkedin" | "consent"
-
-export type TestimonialProblem = "missing" | "short" | "long" | "invalid"
+export type TestimonialText = keyof typeof TESTIMONIAL_LIMITS
+export type TestimonialField = TestimonialText | "consent"
+export type TestimonialProblem = "missing" | "short" | "long"
 
 /** What is wrong, by field, in the order the form asks for them. */
 export type TestimonialProblems = Partial<
@@ -36,29 +30,22 @@ export type TestimonialProblems = Partial<
 >
 
 /** A testimonial that passed, cleaned and ready to store. */
-export type Testimonial = {
-  /** The slug of an event page, `otro` or `empresa`. */
-  event: string
-  quote: string
-  name: string
-  role: string
-  email: string
-  linkedin: string | null
-}
+export type Testimonial = Record<TestimonialText, string>
 
 /** What the form sends. */
 export type TestimonialRequest = Testimonial & {
   /** Made in the browser: sent twice, it is still the same row. */
   id: string
   locale: Locale
+  /** What `readPhoto` made of the picture, or null without one. */
+  photo: string | null
   consent: boolean
   /** Hidden from people, so whoever fills it in is a bot. */
   asunto: string
 }
 
-/** Why nothing was stored when it is not something the person wrote. */
-export type TestimonialFailure =
-  "failed" | "unavailable" | "limitedByEmail" | "limitedByTotal"
+/** Why it was not stored when it is not something the person wrote. */
+export type TestimonialFailure = "failed" | "photo" | "unavailable" | "limited"
 
 export type TestimonialAnswer =
   | { status: "ok" }
@@ -83,57 +70,9 @@ export function cleanLine(text: string): string {
     .trim()
 }
 
-/** The same for a longer text, which keeps its line breaks. */
-export function cleanText(text: string): string {
-  return text
-    .slice(0, RAW_MAX)
-    .split(/\r\n|[\n\r\u0085\u2028\u2029]/)
-    .map(cleanLine)
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-}
-
 /** How long a text is, by the same count as the limits. */
 export function countCharacters(text: string): number {
   return [...text].length
-}
-
-export function isTestimonialEvent(value: string): boolean {
-  return (
-    value === OTHER_EVENT ||
-    value === COMPANY_WORK ||
-    eventPageId(value) !== undefined
-  )
-}
-
-/**
- * What browsers accept in `type="email"`, once in lower case, plus a real
- * ending: without it `ana@example` and `ana@example.c` would pass.
- */
-const EMAIL =
-  /^[\w.!#$%&'*+/=?^`{|}~-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/
-
-/**
- * The https address of a LinkedIn profile, however it was pasted (without
- * `https://`, from a country's site, with tracking behind it), or null for
- * anything that is not a person's profile there.
- */
-function linkedinProfile(value: string): string | null {
-  try {
-    const url = new URL(
-      /^https?:\/\//i.test(value) ? value : `https://${value}`
-    )
-    if (!/^(?:[a-z0-9-]+\.)*linkedin\.com$/.test(url.hostname)) return null
-    const [, slug] = /^\/in\/([^/]+)/i.exec(url.pathname) ?? []
-    if (!slug) return null
-    const name = decodeURIComponent(slug)
-    // LinkedIn's own lengths, which also leave out `/in/me`.
-    if (name.length < 3 || name.length > 100 || /[\s/]/.test(name)) return null
-    return `https://www.linkedin.com/in/${encodeURIComponent(name)}`
-  } catch {
-    return null
-  }
 }
 
 /**
@@ -143,43 +82,37 @@ function linkedinProfile(value: string): string | null {
 export function readTestimonial(
   input: Partial<Record<TestimonialField, unknown>>
 ): { testimonial: Testimonial | null; problems: TestimonialProblems } {
-  const read = (field: TestimonialField, clean = cleanLine) => {
+  const read = (field: TestimonialText) => {
     const value = input[field]
-    return typeof value === "string" ? clean(value) : ""
+    return typeof value === "string" ? cleanLine(value) : ""
   }
-  const problems: TestimonialProblems = {}
-
-  const event = read("event")
-  if (!isTestimonialEvent(event)) problems.event = "missing"
-
-  const texts = {
-    quote: read("quote", cleanText),
+  const testimonial = {
+    quote: read("quote"),
     name: read("name"),
     role: read("role"),
   }
+  const problems: TestimonialProblems = {}
   for (const field of ["quote", "name", "role"] as const) {
-    const count = countCharacters(texts[field])
+    const count = countCharacters(testimonial[field])
     const { min, max } = TESTIMONIAL_LIMITS[field]
     if (count === 0) problems[field] = "missing"
     else if (count < min) problems[field] = "short"
     else if (count > max) problems[field] = "long"
   }
-
-  const email = read("email").toLowerCase()
-  if (!email) problems.email = "missing"
-  else if (email.length > EMAIL_MAX || !EMAIL.test(email)) {
-    problems.email = "invalid"
-  }
-
-  const link = read("linkedin")
-  const linkedin = link ? linkedinProfile(link) : null
-  if (link && !linkedin) problems.linkedin = "invalid"
-
   if (input.consent !== true) problems.consent = "missing"
 
   const passed = Object.keys(problems).length === 0
-  return {
-    testimonial: passed ? { event, ...texts, email, linkedin } : null,
-    problems,
-  }
+  return { testimonial: passed ? testimonial : null, problems }
+}
+
+/** A JPEG in a data URL, which is all `readPhoto` makes. */
+const PHOTO = /^data:image\/jpeg;base64,(\/9j\/[A-Za-z0-9+/]+={0,2})$/
+
+/** Around 1 MB, three times what `readPhoto` aims for. */
+const PHOTO_MAX = 1_400_000
+
+/** The photo in base64, or null for anything that is not one of ours. */
+export function photoData(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > PHOTO_MAX) return null
+  return PHOTO.exec(value)?.[1] ?? null
 }

@@ -70,7 +70,7 @@ Reglas de redacción que se mantienen aunque AGENTS.md cambie:
 | `/events/<evento>`               | Los eventos más exitosos, uno por página       | Audiencia  |
 | `/community`                     | Hero del home con el grupo de WhatsApp         | Audiencia  |
 | `/agendar`                       | Reserva del diagnóstico embebida más WhatsApp  | Todos      |
-| `/testimonio`                    | Pedir testimonios por enlace; se guardan aquí  | Todos      |
+| `/testimonio`                    | Testimonios de los talleres, por enlace        | Todos      |
 | `/privacy`, `/terms`             | Legal, reescrito sin base de datos ni cuentas  | Todos      |
 | `/en/*`                          | Mismas páginas en inglés, se traducen al final | Todos      |
 

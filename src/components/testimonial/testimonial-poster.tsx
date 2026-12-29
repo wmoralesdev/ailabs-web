@@ -69,16 +69,17 @@ type TestimonialPosterProps = {
 
 /**
  * The testimonial as it would be published: a quotation mark printed as live
- * halftone, the words, and who says them. From `lg` it stands beside the form
- * and follows what is typed; the mark does not depend on it, so no key redraws
- * it. When the testimonial is sent it prints a tick, goes back to the mark and
- * stays as the picture of the confirmation, on phones too.
+ * halftone, the words, and who says them, with the photo if there is one. From
+ * `lg` it stands beside the form and follows what is typed; the mark does not
+ * depend on it, so no key redraws it. When the testimonial is sent it prints a
+ * tick, goes back to the mark and stays as the picture of the confirmation, on
+ * phones too.
  */
 function TestimonialPoster({ copy, written, sent }: TestimonialPosterProps) {
   /** The tick had its moment and the mark is back. */
   const [ticked, setTicked] = useState(false)
-  const { quote, name, role } = written
-  const words = useFittedType([quote, name, role, sent].join("\n"))
+  const { quote, name, role, photo } = written
+  const words = useFittedType([quote, name, role, !photo, sent].join("\n"))
 
   useEffect(() => {
     if (!sent) return
@@ -111,29 +112,39 @@ function TestimonialPoster({ copy, written, sent }: TestimonialPosterProps) {
           // the padding they would count as text that does not fit. And under
           // reduced motion every change is a very short transition, so without
           // `transition-none` each size would be measured with the one before.
-          "display max-h-120 min-h-0 overflow-y-auto pb-[0.1em] leading-[1.16] [overflow-wrap:anywhere] whitespace-pre-line transition-none lg:max-h-none lg:flex-1",
+          "display max-h-120 min-h-0 overflow-y-auto pb-[0.1em] leading-[1.16] [overflow-wrap:anywhere] transition-none lg:max-h-none lg:flex-1",
           !quote && "opacity-70"
         )}
       >
         {quote || copy.posterInvite}
       </blockquote>
-      <figcaption className="mt-auto [overflow-wrap:anywhere]">
-        <span
-          className={cn(
-            "block text-lg leading-tight font-semibold lg:text-[1.375rem]",
-            !name && "opacity-70"
-          )}
-        >
-          {name || copy.posterName}
-        </span>
-        <span
-          className={cn(
-            "mt-1 block text-small leading-snug lg:text-base",
-            !role && "opacity-70"
-          )}
-        >
-          {role || copy.posterRole}
-        </span>
+      <figcaption className="mt-auto flex items-center gap-4 [overflow-wrap:anywhere]">
+        {photo ? (
+          // The name is right beside it.
+          <img
+            src={photo}
+            alt=""
+            className="size-16 shrink-0 rounded-full object-cover lg:size-20"
+          />
+        ) : null}
+        <div className="min-w-0">
+          <span
+            className={cn(
+              "block text-lg leading-tight font-semibold lg:text-[1.375rem]",
+              !name && "opacity-70"
+            )}
+          >
+            {name || copy.posterName}
+          </span>
+          <span
+            className={cn(
+              "mt-1 block text-small leading-snug lg:text-base",
+              !role && "opacity-70"
+            )}
+          >
+            {role || copy.posterRole}
+          </span>
+        </div>
       </figcaption>
     </figure>
   )

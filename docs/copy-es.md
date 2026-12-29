@@ -557,30 +557,28 @@ que abre solo el código de esta página, grande. No aparece en el header.
 ## Testimonio `/testimonio`
 
 Sin indexar y fuera del menú, del pie y del sitemap: se llega por el enlace que
-manda Walter, casi siempre por WhatsApp. El formulario va a la izquierda y, desde
-`lg`, un póster lila a la derecha muestra el testimonio mientras se escribe, bajo
-una comilla en semitono; nunca un ejemplo inventado. En el teléfono el póster
-llega con la confirmación. `?evento=<slug>` deja elegido ese evento y pone su
-nombre y su foto en la vista previa del enlace. Se guarda en Neon como pendiente
-y nada se publica solo.
+manda Walter, casi siempre por WhatsApp. Habla de los talleres en general, nunca
+de un evento, y es corta a propósito: una pregunta que se responde en una o dos
+frases. El título es la pregunta y la etiqueta del texto. En el teléfono cabe
+entera en una pantalla y el póster lila llega con la confirmación; desde `lg` el
+póster va al lado y muestra el testimonio mientras se escribe, bajo una comilla
+en semitono, nunca con un ejemplo inventado. Se guarda en Neon como pendiente, la
+foto en un contenedor privado de R2, y nada se publica solo.
 
-- Meta title: "Contanos cómo te fue | Ai Labs"
-- Meta title con `?evento=`: "{evento}: contanos cómo te fue | Ai Labs"
-- Meta description: "Dejá tu testimonio de un evento, un taller o un proyecto con Ai Labs. Toma dos minutos y lo leemos antes de publicarlo en el sitio."
-- H1: "Contanos cómo te fue"
-- Lead: "Si estuviste en un evento, un taller o un proyecto con nosotros, tu experiencia ayuda a otra persona a decidirse. Toma dos minutos."
-- Campo 1: "¿En cuál estuviste?", "Elegí una opción"; los siete eventos con página, "Otro evento o taller" y "Un proyecto o capacitación en mi empresa"
-- Campo 2: "Tu experiencia", "Qué querías resolver, qué te llevaste y qué cambió después, con tus palabras."; debajo, la cuenta: "Entre 40 y 500 caracteres", "{n} de 40 como mínimo", "{n} de 500", "{n} de 500, recortalo un poco"
-- Campo 3: "Nombre y apellido"
-- Campo 4: "¿A qué te dedicás?", "Sale junto a tu nombre. Por ejemplo, gerente de ventas."
-- Campo 5: "Correo", "No se publica. Lo usamos solo si hay que corregir algo con vos."
-- Campo 6: "LinkedIn (opcional)", "Nos ayuda a confirmar quién escribe. No lo publicamos sin preguntarte."
-- Permiso, casilla que nunca llega marcada y frase que se guarda con cada testimonio: "Soy mayor de edad y acepto que Ai Labs publique este texto, con mi nombre y a qué me dedico, en su sitio y sus redes. Puedo pedir que lo cambien o lo quiten cuando quiera."
+- Meta title: "¿Qué te llevaste del taller? | Ai Labs"
+- Meta description: "Contanos en una o dos frases qué te llevaste de un taller de Ai Labs. Podés agregar tu foto, y lo leemos antes de publicarlo en el sitio."
+- H1: "¿Qué te llevaste del taller?"
+- Lead: "Una o dos frases bastan. Si ya lo usás en tu trabajo, contanos en qué."
+- Texto, de 20 a 160 caracteres; debajo, la cuenta: "{n} de 160"
+- Foto: "Foto (opcional)"; con una puesta, "Quitar" y, para lectores de pantalla, "Tu foto, ya agregada"
+- Nombre: "Nombre y apellido"
+- Ocupación: "¿A qué te dedicás?", con "Cargo y empresa" dentro del campo
+- Permiso, casilla que nunca llega marcada y frase que se guarda con cada testimonio: "Soy mayor de edad y acepto que Ai Labs publique lo que puse aquí, foto incluida, en su sitio y sus redes. Puedo pedir que lo quiten cuando quiera."
 - Botón: "Enviar testimonio", "Enviando"
-- Errores, cada uno bajo su campo: "Decinos en cuál estuviste.", "Escribí al menos {mínimo} caracteres.", "Tiene que caber en {máximo} caracteres.", "Falta este dato.", "Revisá el correo.", "Pegá el enlace de tu perfil, como linkedin.com/in/tu-nombre, o dejalo vacío.", "Necesitamos tu permiso para publicarlo."
-- No se envió: "No se pudo enviar. Lo que escribiste sigue aquí; probá de nuevo.", "Ahora mismo no podemos recibir testimonios. Guardá tu texto y probá más tarde.", "Hoy ya recibimos tres testimonios con este correo. Guardá tu texto y probá mañana.", "Nos están llegando muchos a la vez. Guardá tu texto y probá en una hora."
+- Errores, cada uno bajo su campo: "Escribí al menos {mínimo} caracteres.", "Tiene que caber en {máximo} caracteres.", "Falta este dato.", "No pudimos abrir esa foto. Probá con otra.", "Necesitamos tu permiso para publicarlo."
+- No se envió: "No se pudo enviar. Lo que escribiste sigue aquí; probá de nuevo.", "No se pudo guardar la foto. Probá de nuevo, o quitala y enviá solo el texto.", "Ahora mismo no podemos recibir testimonios. Guardá tu texto y probá más tarde.", "Nos están llegando muchos a la vez. Guardá tu texto y probá en una hora."
 - Póster vacío: "Escribí y miralo aquí", "Tu nombre", "A qué te dedicás"
-- Confirmación: "Gracias, {nombre}", "Ya lo recibimos. Lo leemos antes de publicarlo y, si hay que corregir algo, te escribimos a {correo}.", "Ver eventos" → `/events`
+- Confirmación: "Gracias, {nombre}", "Lo leemos antes de publicarlo. Si después querés cambiarlo o quitarlo, escribile a quien te pasó el enlace.", "Ver eventos" → `/events`
 
 ## Marca `/brand`
 

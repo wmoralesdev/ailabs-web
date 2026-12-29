@@ -1,26 +1,19 @@
-import type { TestimonialField } from "@/lib/testimonial"
+import type { TestimonialText } from "@/lib/testimonial"
 
 /**
- * What is written and not sent yet. It stays in the tab because WhatsApp's
- * browser loads the page again when someone goes to another app and comes back.
- * The permission is not in it: that box is ticked by hand every time.
+ * What is written and not sent yet. It stays in the tab because a phone can
+ * load the page again when someone goes to the camera or to another app and
+ * comes back. The photo and the permission are not in it.
  */
 const KEY = "ailabs-testimonio"
 
 export const DRAFT_FIELDS = [
-  "event",
   "quote",
   "name",
   "role",
-  "email",
-  "linkedin",
-] as const satisfies ReadonlyArray<TestimonialField>
+] as const satisfies ReadonlyArray<TestimonialText>
 
-export type TestimonialDraft = Partial<
-  Record<(typeof DRAFT_FIELDS)[number], string>
-> & {
-  /** The event of the link it was written from, if it had one. */
-  linked?: string
+export type TestimonialDraft = Partial<Record<TestimonialText, string>> & {
   /** The last try: the same testimonial sent again keeps its id. */
   attempt?: { id: string; content: string }
 }

@@ -393,26 +393,18 @@ export type EventPagesContent = {
 export type TestimonialContent = {
   metaTitle: string
   metaDescription: string
-  /** Title of the link to one `{event}` (`?evento=`). */
-  eventMetaTitle: string
+  /** The one question, and so the label of the text. */
   headline: string
   lead: string
-  eventLabel: string
-  eventPlaceholder: string
-  /** The two answers that are not an event with a page. */
-  otherEvent: string
-  companyWork: string
-  quoteLabel: string
-  quoteHint: string
   /** Under the text while it grows, with its `{n}` characters. */
-  quoteCount: { empty: string; short: string; ok: string; long: string }
+  count: string
+  photoLabel: string
+  /** What a screen reader says of the photo once it is there. */
+  photoAlt: string
+  photoRemove: string
   nameLabel: string
   roleLabel: string
-  roleHint: string
-  emailLabel: string
-  emailHint: string
-  linkedinLabel: string
-  linkedinHint: string
+  rolePlaceholder: string
   /** What the person agrees to. The server stores this same sentence. */
   consent: string
   submit: string
@@ -420,19 +412,17 @@ export type TestimonialContent = {
   /** What is wrong, under its own field. */
   problems: {
     missing: string
-    event: string
     short: string
     long: string
-    email: string
-    linkedin: string
+    photo: string
     consent: string
   }
   /** Why it was not sent, over the button. */
   failures: {
     failed: string
+    photo: string
     unavailable: string
-    limitedByEmail: string
-    limitedByTotal: string
+    limited: string
   }
   /** The poster before anybody writes: never an invented quote or person. */
   posterInvite: string

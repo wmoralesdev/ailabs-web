@@ -64,16 +64,19 @@ describe("performance guards", () => {
     expect(existsSync("src/server/data/recap.json")).toBe(false)
     const gitignore = readFileSync(".gitignore", "utf8")
     expect(gitignore).toContain(".recap/")
-    const neonUsers = execSync(
-      "git grep -l --untracked @neondatabase/serverless -- src ':!*.test.ts'",
-      { encoding: "utf8" }
-    )
-      .trim()
-      .split("\n")
-    expect(neonUsers).toEqual([
+    const usersOf = (text: string) =>
+      execSync(`git grep -l --untracked ${text} -- src ':!*.test.ts'`, {
+        encoding: "utf8",
+      })
+        .trim()
+        .split("\n")
+    expect(usersOf("@neondatabase/serverless")).toEqual([
       "src/server/recap.ts",
       "src/server/testimonials.ts",
     ])
+    // The keys of the photos' bucket are read in one place, on the server.
+    expect(usersOf("aws4fetch")).toEqual(["src/server/photos.ts"])
+    expect(usersOf("R2_SECRET_ACCESS_KEY")).toEqual(["src/server/photos.ts"])
     // /wrapped is behind a feature flag on both locales; /recap is gone.
     expect(existsSync("src/routes/_site/recap.tsx")).toBe(false)
     expect(existsSync("src/routes/en/recap.tsx")).toBe(false)

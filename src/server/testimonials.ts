@@ -2,74 +2,25 @@ import { createServerFn } from "@tanstack/react-start"
 
 import { neon } from "@neondatabase/serverless"
 
-import type { Locale } from "@/content"
 import { loadTestimonial } from "@/content/testimonial"
-import { readTestimonial } from "@/lib/testimonial"
-import type {
-  Testimonial,
-  TestimonialAnswer,
-  TestimonialRequest,
-} from "@/lib/testimonial"
+import { photoData, readTestimonial } from "@/lib/testimonial"
+import type { TestimonialAnswer, TestimonialRequest } from "@/lib/testimonial"
+import { deletePhoto, putPhoto } from "@/server/photos"
 
 /**
  * Where the form of `/testimonio` ends, and the only thing the site writes. A
  * testimonial arrives as `pending` in the `testimonials` table, which
- * `pnpm testimonials:setup` creates; the owner reads it with
- * `pnpm testimonials` and nothing here publishes it.
+ * `pnpm testimonials:setup` creates, and its photo in a private bucket. The
+ * owner reads them with `pnpm testimonials` and nothing here publishes them.
  */
 
-/** Testimonials kept from one address in a day, and from everybody in an hour. */
-const PER_EMAIL = 3
+/** Testimonials kept in an hour: several full rooms, and not a script. */
 const PER_HOUR = 200
 
 /** Milliseconds the database has to answer; the form waits a little longer. */
 const TIMEOUT_MS = 10_000
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-
-type Row = Testimonial & { id: string; locale: Locale; consent: string }
-
-/**
- * Inserts one row while its limits have room. The same id sent again, by a
- * double tap or a retry, is the row that is already there.
- */
-async function store(
-  url: string,
-  row: Row
-): Promise<"ok" | "limitedByEmail" | "limitedByTotal"> {
-  const sql = neon(url)
-  const [, [found]] = await sql.transaction(
-    [
-      // One at a time: two that arrive together would both count the same rows.
-      sql`select pg_advisory_xact_lock(hashtext('testimonials'))`,
-      sql`with room as (
-            select count(*) filter (where email = ${row.email})
-                     < ${PER_EMAIL}::int as by_email,
-                   count(*) filter (where created_at > now() - interval '1 hour')
-                     < ${PER_HOUR}::int as in_total
-              from testimonials
-             where created_at > now() - interval '24 hours'),
-          added as (
-            insert into testimonials
-              (id, locale, event, quote, name, role, email, linkedin, consent)
-            select ${row.id}::uuid, ${row.locale}, ${row.event}, ${row.quote},
-                   ${row.name}, ${row.role}, ${row.email}, ${row.linkedin},
-                   ${row.consent}
-              from room
-             where by_email and in_total
-            on conflict (id) do nothing
-            returning id)
-          select by_email,
-                 exists (select 1 from added)
-                   or exists (select 1 from testimonials
-                               where id = ${row.id}::uuid) as stored
-            from room`,
-    ],
-    { fetchOptions: { signal: AbortSignal.timeout(TIMEOUT_MS) } }
-  )
-  if (found.stored) return "ok"
-  return found.by_email ? "limitedByTotal" : "limitedByEmail"
-}
 
 /** The error's code or name. Never its message: Postgres quotes the row in it. */
 function reasonOf(error: unknown): string {
@@ -98,17 +49,54 @@ export const saveTestimonial = createServerFn({ method: "POST" })
     const { id, locale } = sent
     if (typeof id !== "string" || !UUID.test(id)) return { status: "failed" }
     if (locale !== "es" && locale !== "en") return { status: "failed" }
+    const photo = sent.photo ? photoData(sent.photo) : null
+    if (sent.photo && !photo) return { status: "photo" }
 
     const url = process.env.DATABASE_URL
     if (!url) return { status: "unavailable" }
+
+    const key = `testimonials/${id}.jpg`
+    let uploading = false
     try {
       // The sentence is ours, not the one in the request.
       const { consent } = await loadTestimonial(locale)
-      return {
-        status: await store(url, { ...testimonial, id, locale, consent }),
+      const { quote, name, role } = testimonial
+      const sql = neon(url, {
+        fetchOptions: { signal: AbortSignal.timeout(TIMEOUT_MS) },
+      })
+      // The same id sent again, by a double tap or a retry, is the same row.
+      const [{ stored, had_photo }] = await sql`
+        with earlier as (
+          select photo from testimonials where id = ${id}::uuid),
+        added as (
+          insert into testimonials (id, locale, quote, name, role, consent)
+          select ${id}::uuid, ${locale}, ${quote}, ${name}, ${role}, ${consent}
+           where (select count(*) from testimonials
+                   where created_at > now() - interval '1 hour')
+                 < ${PER_HOUR}::int
+          on conflict (id) do nothing
+          returning id)
+        select exists (select 1 from added)
+                 or exists (select 1 from earlier) as stored,
+               exists (select 1 from earlier where photo is not null)
+                 as had_photo`
+      if (!stored) return { status: "limited" }
+
+      if (photo) {
+        uploading = true
+        await putPhoto(key, Buffer.from(photo, "base64"))
+        uploading = false
+        await sql`update testimonials set photo = ${key}
+                   where id = ${id}::uuid`
+      } else if (had_photo) {
+        // It was sent with one, the answer got lost, and they took it out.
+        await sql`update testimonials set photo = null
+                   where id = ${id}::uuid`
+        await deletePhoto(key)
       }
+      return { status: "ok" }
     } catch (error) {
       console.error("testimonials: one was not stored:", reasonOf(error))
-      return { status: "failed" }
+      return { status: uploading ? "photo" : "failed" }
     }
   })

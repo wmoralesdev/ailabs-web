@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { EVENT_PAGE_IDS, eventPageSlug } from "@/lib/event-pages"
-import { countCharacters, readTestimonial } from "./testimonial"
+import { countCharacters, photoData, readTestimonial } from "./testimonial"
 
-const quote =
-  "Fui sin saber programar y salí con un asistente que contesta mis correos."
+const quote = "Hoy contesto cotizaciones en diez minutos."
 
 const complete = {
-  event: "cursor-hackathon-san-salvador",
   quote,
   name: "Ana Pérez",
   role: "Gerente de operaciones",
-  email: "ana@example.com",
-  linkedin: "",
   consent: true,
 }
 
@@ -22,43 +17,24 @@ const read = (changes: Record<string, unknown> = {}) =>
 describe("readTestimonial", () => {
   it("accepts a complete testimonial", () => {
     expect(read()).toEqual({
-      testimonial: {
-        event: "cursor-hackathon-san-salvador",
-        quote,
-        name: "Ana Pérez",
-        role: "Gerente de operaciones",
-        email: "ana@example.com",
-        linkedin: null,
-      },
+      testimonial: { quote, name: "Ana Pérez", role: "Gerente de operaciones" },
       problems: {},
     })
   })
 
   it.each([
-    ["event", "", "missing"],
-    ["event", "un-evento-que-no-existe", "missing"],
-    ["event", "/events/cursor-hackathon-san-salvador", "missing"],
     ["quote", "", "missing"],
     ["quote", " \n \u200b ", "missing"],
-    ["quote", "a".repeat(39), "short"],
+    ["quote", "a".repeat(19), "short"],
     // Spaces do not make a text long enough.
     ["quote", `corto${" ".repeat(60)}texto`, "short"],
-    ["quote", "a".repeat(501), "long"],
+    ["quote", "a".repeat(161), "long"],
     ["name", "", "missing"],
     ["name", "A", "short"],
     ["name", "a".repeat(81), "long"],
     ["role", "", "missing"],
     ["role", "X", "short"],
-    ["role", "a".repeat(101), "long"],
-    ["email", "", "missing"],
-    ["email", "ana", "invalid"],
-    ["email", "ana@example", "invalid"],
-    ["email", "ana@example.c", "invalid"],
-    ["email", "ana@@example.com", "invalid"],
-    ["email", "ana @example.com", "invalid"],
-    ["email", "ana@example.com, otra@example.com", "invalid"],
-    ["email", `${"a".repeat(250)}@example.com`, "invalid"],
-    ["linkedin", "Ana Pérez", "invalid"],
+    ["role", "a".repeat(81), "long"],
     ["consent", false, "missing"],
     ["consent", undefined, "missing"],
     // Only the box itself: a text that looks like a yes is not one.
@@ -73,40 +49,29 @@ describe("readTestimonial", () => {
   })
 
   it.each([
-    ["quote", 40],
-    ["quote", 500],
+    ["quote", 20],
+    ["quote", 160],
     ["name", 2],
     ["name", 80],
     ["role", 2],
-    ["role", 100],
+    ["role", 80],
   ])("takes a %s of exactly %i characters", (field, length) => {
     expect(read({ [field]: "a".repeat(length) }).problems).toEqual({})
   })
 
   it("counts an emoji as the database does, not as two characters", () => {
     expect(countCharacters("👏👏")).toBe(2)
-    expect(read({ quote: "👏".repeat(500) }).problems).toEqual({})
-    expect(read({ quote: "👏".repeat(39) }).problems).toEqual({
+    expect(read({ quote: "👏".repeat(160) }).problems).toEqual({})
+    expect(read({ quote: "👏".repeat(19) }).problems).toEqual({
       quote: "short",
     })
   })
 
-  it("takes the events with a page and the two other answers", () => {
-    const events = [...EVENT_PAGE_IDS.map(eventPageSlug), "otro", "empresa"]
-    expect(events).toHaveLength(9)
-    for (const event of events) {
-      expect(read({ event }).testimonial?.event).toBe(event)
-    }
-  })
-
   it("lists the problems in the order of the form", () => {
-    expect(Object.keys(readTestimonial({ linkedin: "x" }).problems)).toEqual([
-      "event",
+    expect(Object.keys(readTestimonial({}).problems)).toEqual([
       "quote",
       "name",
       "role",
-      "email",
-      "linkedin",
       "consent",
     ])
   })
@@ -114,12 +79,9 @@ describe("readTestimonial", () => {
   it("survives anything in place of the fields", () => {
     for (const value of [null, 7, [], {}, ["a"], { quote }]) {
       const { testimonial, problems } = readTestimonial({
-        event: value,
         quote: value,
         name: value,
         role: value,
-        email: value,
-        linkedin: value,
         consent: value,
       })
       expect(testimonial).toBeNull()
@@ -129,16 +91,16 @@ describe("readTestimonial", () => {
 })
 
 describe("cleaning", () => {
-  it("trims, collapses spaces and drops what nobody sees", () => {
+  it("trims, collapses spaces and lines, and drops what nobody sees", () => {
     const { testimonial } = read({
+      quote: `\r\n  Primera línea.   \r\n\r\n\u0007 Segunda línea. \n`,
       name: "  Ana\u0000 \u00a0 P\u200bérez\n",
       role: "Gerente\tde \u202eoperaciones\u202c",
-      email: " Ana@Example.COM ",
     })
-    expect(testimonial).toMatchObject({
+    expect(testimonial).toEqual({
+      quote: "Primera línea. Segunda línea.",
       name: "Ana Pérez",
       role: "Gerente de operaciones",
-      email: "ana@example.com",
     })
   })
 
@@ -146,15 +108,6 @@ describe("cleaning", () => {
     // How macOS spells it when a text is copied from a file's name.
     const { testimonial } = read({ name: "Ana Pe\u0301rez" })
     expect(testimonial?.name).toBe("Ana P\u00e9rez")
-  })
-
-  it("keeps the paragraphs of the text", () => {
-    const { testimonial } = read({
-      quote: `\r\n  Primer párrafo,   con espacios. \r\n\r\n\r\n\r\nSegundo párrafo.\u0007\nOtra línea.  \n\n`,
-    })
-    expect(testimonial?.quote).toBe(
-      "Primer párrafo, con espacios.\n\nSegundo párrafo.\nOtra línea."
-    )
   })
 
   it("does not break the emoji that are several in one", () => {
@@ -175,7 +128,6 @@ describe("cleaning", () => {
     const first = read({
       quote: `  ${quote}\r\n\r\n\r\n👩🏽‍💻\u200b\u200d fin \u0007 `,
       name: " Ana \u200b Pérez ",
-      linkedin: "linkedin.com/in/ana-pérez/?utm_source=share",
     }).testimonial
     expect(first).not.toBeNull()
     expect(readTestimonial({ ...first, consent: true }).testimonial).toEqual(
@@ -184,49 +136,25 @@ describe("cleaning", () => {
   })
 })
 
-describe("the LinkedIn profile", () => {
-  it.each([
-    "https://www.linkedin.com/in/ana-perez",
-    "http://linkedin.com/in/ana-perez/",
-    "linkedin.com/in/ana-perez",
-    "www.linkedin.com/in/ana-perez?utm_source=share&utm_medium=ios",
-    "HTTPS://SV.LinkedIn.com/in/ana-perez/recent-activity/#top",
-    "  https://es.linkedin.com/in/ana-perez/es ",
-  ])("keeps the profile of %s", (linkedin) => {
-    expect(read({ linkedin }).testimonial?.linkedin).toBe(
-      "https://www.linkedin.com/in/ana-perez"
+describe("photoData", () => {
+  it("takes the base64 out of a JPEG of the form", () => {
+    expect(photoData("data:image/jpeg;base64,/9j/4AAQSkZJRg==")).toBe(
+      "/9j/4AAQSkZJRg=="
     )
   })
 
-  it("keeps an accent, however it was written", () => {
-    for (const linkedin of [
-      "linkedin.com/in/ana-pérez",
-      "https://www.linkedin.com/in/ana-p%C3%A9rez",
-    ]) {
-      expect(read({ linkedin }).testimonial?.linkedin).toBe(
-        "https://www.linkedin.com/in/ana-p%C3%A9rez"
-      )
-    }
-  })
-
   it.each([
-    "ana-perez",
-    "@ana-perez",
-    "https://www.linkedin.com",
-    "https://www.linkedin.com/in/",
-    // Whoever is signed in, not a person.
-    "https://www.linkedin.com/in/me",
-    "https://www.linkedin.com/company/ailabs",
-    "https://www.linkedin.com/feed/",
-    "https://instagram.com/in/ana-perez",
-    "https://linkedin.com.example.com/in/ana-perez",
-    "https://notlinkedin.com/in/ana-perez",
-    "https://example.com/linkedin.com/in/ana-perez",
-    "https://linkedin.com@example.com/in/ana-perez",
-    "javascript:alert(1)//linkedin.com/in/ana-perez",
-    "ftp://linkedin.com/in/ana-perez",
-    "https://www.linkedin.com/in/%",
-  ])("refuses %s", (linkedin) => {
-    expect(read({ linkedin }).problems).toEqual({ linkedin: "invalid" })
+    null,
+    7,
+    "",
+    "data:,",
+    "https://example.com/foto.jpg",
+    "data:image/png;base64,iVBORw0KGgo=",
+    // It says JPEG and it is not: its first bytes are others.
+    "data:image/jpeg;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+",
+    "data:image/jpeg;base64,/9j/4AAQ<script>",
+    `data:image/jpeg;base64,/9j/${"A".repeat(1_400_000)}`,
+  ])("refuses anything else (%#)", (value) => {
+    expect(photoData(value)).toBeNull()
   })
 })

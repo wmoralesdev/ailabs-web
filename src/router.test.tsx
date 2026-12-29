@@ -32,11 +32,7 @@ async function requestPage(path: string) {
       children: <RouterServer router={router} />,
     })
   )
-  return {
-    status: response.status,
-    location: response.headers.get("location"),
-    html: await response.text(),
-  }
+  return { status: response.status, html: await response.text() }
 }
 
 describe("server-rendered routes", () => {
@@ -74,12 +70,6 @@ describe("server-rendered routes", () => {
 })
 
 describe("the testimonial page", () => {
-  const HACKATHON = "cursor-hackathon-san-salvador"
-
-  /** The answer that the first question arrives with. */
-  const chosen = (html: string) =>
-    /<option(?=[^>]* selected="")[^>]* value="([^"]*)"/.exec(html)?.[1]
-
   it.each([
     { path: "/testimonio", locale: "es", copy: testimonialEs },
     { path: "/en/testimonio", locale: "en", copy: testimonialEn },
@@ -99,35 +89,11 @@ describe("the testimonial page", () => {
       }
       expect(html).toContain(`<title>${copy.metaTitle}`)
       expect(html).toContain(`content="${copy.metaDescription}"`)
-      // The form is there before any script, with nothing chosen or accepted.
+      // The form is there before any script, with nothing accepted.
       expect(html).toContain('name="quote"')
-      expect(chosen(html)).toBe("")
       expect(html).not.toMatch(/<input[^>]* checked/)
     }
   )
-
-  it("chooses the event of the link and names it in the preview", async () => {
-    const { html } = await requestPage(`/testimonio?evento=${HACKATHON}`)
-    expect(chosen(html)).toBe(HACKATHON)
-    expect(html).toMatch(/<title>[^<]*Cursor Hackathon/)
-    expect(html).toContain(`/events/${HACKATHON}/share.jpg`)
-  })
-
-  it.each([
-    ["/testimonio?evento=no-existe", "/testimonio"],
-    ["/testimonio?evento=", "/testimonio"],
-    ["/testimonio?evento=otro&evento=empresa", "/testimonio"],
-    ["/en/testimonio?evento=%3Cscript%3E", "/en/testimonio"],
-    ["/testimonio?evento=no-existe&utm_source=wa", "/testimonio?utm_source=wa"],
-  ])("drops the unknown event of %s", async (path, clean) => {
-    const { status, location } = await requestPage(path)
-    expect(status).toBe(307)
-    expect(location).toBe(clean)
-
-    // It is the form with nothing chosen, not the first event of the list.
-    const { html } = await requestPage(clean)
-    expect(chosen(html)).toBe("")
-  })
 
   it("is only reached by its link", async () => {
     const { html } = await requestPage("/")

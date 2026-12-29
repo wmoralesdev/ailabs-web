@@ -268,14 +268,6 @@ function collect(
   add("testimonial.lead", testimonial.lead, BUDGET.lead)
   add("testimonial.consent", testimonial.consent, BUDGET.faqAnswer)
   add("testimonial.sentBody", testimonial.sentBody, BUDGET.lead)
-  for (const key of [
-    "quoteHint",
-    "roleHint",
-    "emailHint",
-    "linkedinHint",
-  ] as const) {
-    add(`testimonial.${key}`, testimonial[key], BUDGET.listLine)
-  }
   for (const [key, line] of Object.entries(testimonial.problems)) {
     add(`testimonial.problems.${key}`, line, BUDGET.listLine)
   }

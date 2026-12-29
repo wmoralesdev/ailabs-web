@@ -13,12 +13,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { HalftoneFigureProps } from "@/components/halftone/halftone-figure"
 import { testimonialEn } from "@/content/testimonial-en"
 import { testimonialEs } from "@/content/testimonial-es"
+import { readPhoto } from "@/lib/photo"
 import type { TestimonialAnswer } from "@/lib/testimonial"
-import { saveDraft } from "@/lib/testimonial-draft"
 import { saveTestimonial } from "@/server/testimonials"
 import { TestimonialPage } from "./testimonial-page"
 
 vi.mock("@/server/testimonials", () => ({ saveTestimonial: vi.fn() }))
+// jsdom does not open pictures.
+vi.mock("@/lib/photo", () => ({ readPhoto: vi.fn() }))
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
@@ -39,13 +41,10 @@ vi.mock("@/components/halftone/halftone-figure", () => ({
 const save = vi.mocked(saveTestimonial)
 const copy = testimonialEs
 
-const events = [
-  { slug: "cursor-hackathon-san-salvador", name: "Cursor Hackathon" },
-  { slug: "cafe-cursor-san-salvador", name: "Café Cursor" },
-]
-
 const quote =
-  "Fui sin saber programar y salí con un asistente que contesta mis correos."
+  "Salí con un asistente que hoy contesta los correos de la oficina."
+
+const PHOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
 
 /** What was brought into sight, in order, and how. */
 const shown: Array<[Element, unknown]> = []
@@ -61,6 +60,8 @@ beforeEach(() => {
   save.mockReset()
   save.mockResolvedValue({ status: "ok" })
   printed.mockClear()
+  vi.mocked(readPhoto).mockReset()
+  vi.mocked(readPhoto).mockResolvedValue(PHOTO)
 })
 
 afterEach(() => {
@@ -70,14 +71,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const page = (evento?: string) => (
-  <TestimonialPage locale="es" copy={copy} events={events} evento={evento} />
-)
+const page = () => <TestimonialPage locale="es" copy={copy} />
 
 const field = <T extends HTMLElement = HTMLInputElement>(label: string) =>
-  screen.getByLabelText<T>(label)
-const eventField = () => field<HTMLSelectElement>(copy.eventLabel)
-const quoteField = () => field<HTMLTextAreaElement>(copy.quoteLabel)
+  screen.getByLabelText<T>(label, { selector: "input, textarea" })
+/** The title is its label. */
+const quoteField = () => field<HTMLTextAreaElement>(copy.headline)
+const photoField = () => screen.getByLabelText<HTMLInputElement>(/^Foto/)
 const consentBox = () =>
   screen.getByRole<HTMLInputElement>("checkbox", { name: copy.consent })
 const button = () =>
@@ -100,12 +100,18 @@ function write(control: HTMLElement, value: string) {
 
 /** Everything but the permission, which each test ticks when it wants it. */
 function answer() {
-  write(eventField(), "cafe-cursor-san-salvador")
   write(quoteField(), quote)
   write(field(copy.nameLabel), "Ana Pérez")
   write(field(copy.roleLabel), "Gerente de operaciones")
-  write(field(copy.emailLabel), "ana@example.com")
 }
+
+/** Picks a picture, as the phone's gallery does. */
+const pickPhoto = () =>
+  act(async () => {
+    fireEvent.change(photoField(), {
+      target: { files: [new File(["x"], "foto.png", { type: "image/png" })] },
+    })
+  })
 
 /** Leaves the server thinking until the test lets it answer. */
 function holdAnswer() {
@@ -125,12 +131,9 @@ describe("sending a testimonial", () => {
     const user = userEvent.setup()
     render(page())
 
-    await user.selectOptions(eventField(), "Café Cursor")
     await user.type(quoteField(), quote)
     await user.type(field(copy.nameLabel), "  Ana   Pérez ")
     await user.type(field(copy.roleLabel), "Gerente de operaciones")
-    await user.type(field(copy.emailLabel), "Ana@Example.com")
-    await user.type(field(copy.linkedinLabel), "linkedin.com/in/ana-perez")
     await user.click(consentBox())
     await user.click(button())
 
@@ -142,16 +145,14 @@ describe("sending a testimonial", () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
       ),
       locale: "es",
-      event: "cafe-cursor-san-salvador",
       quote,
       name: "Ana Pérez",
       role: "Gerente de operaciones",
-      email: "ana@example.com",
-      linkedin: "https://www.linkedin.com/in/ana-perez",
+      photo: null,
       consent: true,
       asunto: "",
     })
-    expect(screen.getByText("ana@example.com")).toBeInTheDocument()
+    expect(screen.getByText(copy.sentBody)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: copy.sentCta })).toHaveAttribute(
       "href",
       "/events"
@@ -181,18 +182,16 @@ describe("sending a testimonial", () => {
   })
 
   it("says it in English and sends the language of the page", async () => {
-    render(<TestimonialPage locale="en" copy={testimonialEn} events={events} />)
-    write(screen.getByLabelText(testimonialEn.eventLabel), "empresa")
-    write(screen.getByLabelText(testimonialEn.quoteLabel), quote)
-    write(screen.getByLabelText(testimonialEn.nameLabel), "Dr. Ana Pérez")
-    write(screen.getByLabelText(testimonialEn.roleLabel), "Dentist")
-    write(screen.getByLabelText(testimonialEn.emailLabel), "ana@example.com")
+    render(<TestimonialPage locale="en" copy={testimonialEn} />)
+    write(field(testimonialEn.headline), quote)
+    write(field(testimonialEn.nameLabel), "Dr. Ana Pérez")
+    write(field(testimonialEn.roleLabel), "Dentist")
     fireEvent.click(screen.getByRole("checkbox"))
     fireEvent.click(screen.getByRole("button", { name: testimonialEn.submit }))
 
     // Nobody is called "Dr.".
     await screen.findByRole("heading", { name: "Thank you, Dr. Ana Pérez" })
-    expect(sentData(0)).toMatchObject({ locale: "en", event: "empresa" })
+    expect(sentData(0)).toMatchObject({ locale: "en", role: "Dentist" })
     expect(
       screen.getByRole("link", { name: testimonialEn.sentCta })
     ).toHaveAttribute("href", "/en/events")
@@ -229,39 +228,23 @@ describe("what is wrong", () => {
     fireEvent.click(button())
 
     expect(save).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(eventField())
+    expect(document.activeElement).toBe(quoteField())
     for (const [control, problem] of [
-      [eventField(), copy.problems.event],
-      [quoteField(), "Escribí al menos 40 caracteres."],
+      [quoteField(), "Escribí al menos 20 caracteres."],
       [field(copy.nameLabel), copy.problems.missing],
       [field(copy.roleLabel), copy.problems.missing],
-      [field(copy.emailLabel), copy.problems.missing],
       [consentBox(), copy.problems.consent],
     ] as const) {
       expect(control).toHaveAttribute("aria-invalid", "true")
       expect(notes(control)).toContain(problem)
     }
     // It is optional.
-    expect(field(copy.linkedinLabel)).not.toHaveAttribute("aria-invalid")
+    expect(photoField()).not.toHaveAttribute("aria-invalid")
 
     // Answering one leaves the others as they were.
     write(field(copy.nameLabel), "Ana")
     expect(field(copy.nameLabel)).not.toHaveAttribute("aria-invalid")
     expect(field(copy.roleLabel)).toHaveAttribute("aria-invalid", "true")
-  })
-
-  it("says what to do with an address that is not one", () => {
-    render(page())
-    answer()
-    fireEvent.click(consentBox())
-    write(field(copy.emailLabel), "ana@example")
-    write(field(copy.linkedinLabel), "instagram.com/ana")
-    fireEvent.click(button())
-
-    expect(save).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(field(copy.emailLabel))
-    expect(notes(field(copy.emailLabel))).toContain(copy.problems.email)
-    expect(notes(field(copy.linkedinLabel))).toContain(copy.problems.linkedin)
   })
 
   it("can come from the server too", async () => {
@@ -278,39 +261,33 @@ describe("what is wrong", () => {
       expect(document.activeElement).toBe(field(copy.roleLabel))
     )
     expect(notes(field(copy.roleLabel))).toContain(
-      "Tiene que caber en 100 caracteres."
+      "Tiene que caber en 80 caracteres."
     )
     expect(quoteField()).toHaveValue(quote)
     expect(button()).toHaveTextContent(copy.submit)
   })
 
-  it("counts the characters while they are written", () => {
+  it("counts the characters, and there is no room for more", () => {
     render(page())
-    expect(notes(quoteField())).toContain("Entre 40 y 500 caracteres")
-
-    for (const [length, note, wrong] of [
-      [5, "5 de 40 como mínimo", false],
-      [40, "40 de 500", false],
-      [500, "500 de 500", false],
-      [501, "501 de 500, recortalo un poco", true],
-    ] as const) {
+    expect(quoteField()).toHaveAttribute("maxlength", "160")
+    expect(notes(quoteField())).toContain(copy.lead)
+    for (const length of [0, 5, 160]) {
       write(quoteField(), "👏".repeat(length))
-      expect(notes(quoteField())).toContain(note)
-      expect(quoteField().hasAttribute("aria-invalid")).toBe(wrong)
+      expect(notes(quoteField())).toContain(`${length} de 160`)
     }
   })
 })
 
 describe("the permission", () => {
   it("is never given for the person", () => {
-    const { unmount } = render(page("cafe-cursor-san-salvador"))
+    const { unmount } = render(page())
     expect(consentBox().checked).toBe(false)
     answer()
     fireEvent.click(consentBox())
     unmount()
 
     // Not even when the draft comes back after a reload.
-    render(page("cafe-cursor-san-salvador"))
+    render(page())
     expect(quoteField()).toHaveValue(quote)
     expect(consentBox().checked).toBe(false)
 
@@ -325,16 +302,12 @@ describe("the draft", () => {
   it("comes back after a reload and goes away once it is sent", async () => {
     const { unmount } = render(page())
     answer()
-    write(field(copy.linkedinLabel), "linkedin.com/in/ana-perez")
     unmount()
 
     const { unmount: leave } = render(page())
-    expect(eventField()).toHaveValue("cafe-cursor-san-salvador")
     expect(quoteField()).toHaveValue(quote)
     expect(field(copy.nameLabel)).toHaveValue("Ana Pérez")
     expect(field(copy.roleLabel)).toHaveValue("Gerente de operaciones")
-    expect(field(copy.emailLabel)).toHaveValue("ana@example.com")
-    expect(field(copy.linkedinLabel)).toHaveValue("linkedin.com/in/ana-perez")
     expect(poster()).toHaveTextContent(quote)
 
     fireEvent.click(consentBox())
@@ -344,7 +317,7 @@ describe("the draft", () => {
 
     render(page())
     expect(quoteField()).toHaveValue("")
-    expect(field(copy.emailLabel)).toHaveValue("")
+    expect(field(copy.nameLabel)).toHaveValue("")
   })
 
   it("keeps what was typed before the page was ready", () => {
@@ -381,13 +354,6 @@ describe("the draft", () => {
     expect(field(copy.nameLabel)).toHaveValue("Ana Pérez")
   })
 
-  it("does not bring back an event that is no longer there", () => {
-    saveDraft({ event: "ya-no-esta", quote })
-    render(page())
-    expect(eventField()).toHaveDisplayValue(copy.eventPlaceholder)
-    expect(quoteField()).toHaveValue(quote)
-  })
-
   it("works with the browser's storage off", async () => {
     const off = () => {
       throw new DOMException("The operation is insecure.", "SecurityError")
@@ -405,50 +371,91 @@ describe("the draft", () => {
   })
 })
 
-describe("the link of an event", () => {
-  it("answers the first question", () => {
-    render(page("cursor-hackathon-san-salvador"))
-    expect(eventField()).toHaveValue("cursor-hackathon-san-salvador")
-  })
-
-  it("wins over the draft of another link, and keeps the rest of it", () => {
-    const { unmount } = render(page("cursor-hackathon-san-salvador"))
-    write(quoteField(), quote)
-    unmount()
-
-    render(page("cafe-cursor-san-salvador"))
-    expect(eventField()).toHaveValue("cafe-cursor-san-salvador")
-    expect(quoteField()).toHaveValue(quote)
-  })
-
-  it("is not an answer for the page without it until something is written", () => {
-    const { unmount } = render(page("cafe-cursor-san-salvador"))
-    unmount()
-    const plain = render(page())
-    expect(eventField()).toHaveValue("")
-    plain.unmount()
-
-    const linked = render(page("cafe-cursor-san-salvador"))
-    write(quoteField(), quote)
-    linked.unmount()
-    const written = render(page())
-    expect(eventField()).toHaveValue("cafe-cursor-san-salvador")
-
-    // Deleting it all leaves no draft either.
-    write(eventField(), "")
-    write(quoteField(), "")
-    written.unmount()
+describe("the photo", () => {
+  it("is seen at once, goes with the text and stays in the confirmation", async () => {
     render(page())
-    expect(eventField()).toHaveValue("")
+    answer()
+    await pickPhoto()
+
+    expect(screen.getByAltText(copy.photoAlt)).toHaveAttribute("src", PHOTO)
+    expect(poster().querySelector("img")).toHaveAttribute("src", PHOTO)
+
+    fireEvent.click(consentBox())
+    fireEvent.click(button())
+    await screen.findByRole("heading", { name: "Gracias, Ana" })
+    expect(sentData(0).photo).toBe(PHOTO)
+    expect(poster().querySelector("img")).toHaveAttribute("src", PHOTO)
   })
 
-  it("does not undo what the person chose instead", () => {
-    const { unmount } = render(page("cursor-hackathon-san-salvador"))
-    write(eventField(), "otro")
-    unmount()
+  it("can be taken out again", async () => {
+    render(page())
+    answer()
+    await pickPhoto()
+    fireEvent.click(screen.getByRole("button", { name: copy.photoRemove }))
 
-    render(page("cursor-hackathon-san-salvador"))
-    expect(eventField()).toHaveValue("otro")
+    expect(screen.queryByAltText(copy.photoAlt)).toBeNull()
+    expect(poster().querySelector("img")).toBeNull()
+    // The button is gone, and the focus goes back to where one is picked.
+    expect(document.activeElement).toBe(photoField())
+
+    fireEvent.click(consentBox())
+    fireEvent.click(button())
+    await screen.findByRole("heading", { name: "Gracias, Ana" })
+    expect(sentData(0).photo).toBeNull()
+  })
+
+  it("says when it cannot be opened, and keeps the one that was there", async () => {
+    render(page())
+    await pickPhoto()
+    vi.mocked(readPhoto).mockRejectedValueOnce(new Error("HEIC"))
+    await pickPhoto()
+
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.problems.photo)
+    expect(notes(photoField())).toContain(copy.problems.photo)
+    expect(screen.getByAltText(copy.photoAlt)).toHaveAttribute("src", PHOTO)
+
+    await pickPhoto()
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("does not let the text leave without it while it is being read", async () => {
+    let ready: (photo: string) => void = () => {}
+    vi.mocked(readPhoto).mockReturnValueOnce(
+      new Promise((resolve) => {
+        ready = resolve
+      })
+    )
+    render(page())
+    answer()
+    fireEvent.click(consentBox())
+    await pickPhoto()
+
+    expect(button()).toHaveAttribute("aria-disabled", "true")
+    fireEvent.click(button())
+    expect(save).not.toHaveBeenCalled()
+
+    await act(async () => ready(PHOTO))
+    fireEvent.click(button())
+    await screen.findByRole("heading", { name: "Gracias, Ana" })
+    expect(sentData(0).photo).toBe(PHOTO)
+  })
+
+  it("can be left out when it could not be saved, as the same testimonial", async () => {
+    save.mockResolvedValueOnce({ status: "photo" })
+    render(page())
+    answer()
+    await pickPhoto()
+    fireEvent.click(consentBox())
+    fireEvent.click(button())
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      copy.failures.photo
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: copy.photoRemove }))
+    expect(screen.queryByRole("alert")).toBeNull()
+    fireEvent.click(button())
+    await screen.findByRole("heading", { name: "Gracias, Ana" })
+    expect(sentData(1)).toEqual({ ...sentData(0), photo: null })
   })
 })
 
@@ -472,12 +479,11 @@ describe("when it cannot be sent", () => {
   })
 
   it("gives up on an answer that does not come", async () => {
-    const clock = new AbortController()
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(clock.signal)
+    vi.useFakeTimers()
     save.mockImplementationOnce(
       ({ signal }) =>
         new Promise((_, reject) => {
-          signal?.addEventListener("abort", () => reject(clock.signal.reason))
+          signal?.addEventListener("abort", () => reject(signal.reason))
         })
     )
     render(page())
@@ -486,7 +492,7 @@ describe("when it cannot be sent", () => {
     fireEvent.click(button())
     expect(button()).toHaveTextContent(copy.submitting)
 
-    await act(async () => clock.abort())
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
     expect(screen.getByRole("alert")).toHaveTextContent(copy.failures.failed)
     expect(answering()).toBe(true)
     expect(quoteField()).toHaveValue(quote)
@@ -503,7 +509,7 @@ describe("when it cannot be sent", () => {
       copy.failures.failed
     )
     expect(quoteField()).toHaveValue(quote)
-    expect(field(copy.emailLabel)).toHaveValue("ana@example.com")
+    expect(field(copy.nameLabel)).toHaveValue("Ana Pérez")
     expect(consentBox().checked).toBe(true)
     expect(button()).toHaveTextContent(copy.submit)
     // In sight when it was sent, and again under the message. At once: a
@@ -556,23 +562,21 @@ describe("when it cannot be sent", () => {
     expect(sentData(1).id).not.toBe(sentData(0).id)
   })
 
-  it.each([
-    "failed",
-    "unavailable",
-    "limitedByEmail",
-    "limitedByTotal",
-  ] as const)("explains %s and keeps the text", async (status) => {
-    save.mockResolvedValue({ status })
-    render(page())
-    answer()
-    fireEvent.click(consentBox())
-    fireEvent.click(button())
+  it.each(["failed", "photo", "unavailable", "limited"] as const)(
+    "explains %s and keeps the text",
+    async (status) => {
+      save.mockResolvedValue({ status })
+      render(page())
+      answer()
+      fireEvent.click(consentBox())
+      fireEvent.click(button())
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      copy.failures[status]
-    )
-    expect(quoteField()).toHaveValue(quote)
-  })
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        copy.failures[status]
+      )
+      expect(quoteField()).toHaveValue(quote)
+    }
+  )
 })
 
 describe("the poster", () => {
@@ -592,12 +596,12 @@ describe("the poster", () => {
     const before = printed.mock.lastCall?.[0]
     printed.mockClear()
 
-    write(quoteField(), "Primera línea\n\n\n\nSegunda   línea")
+    write(quoteField(), "Primera línea\n\nSegunda   línea")
     write(field(copy.nameLabel), "Cher")
     write(field(copy.roleLabel), "Cantante")
 
     const [words, who] = [...poster().children]
-    expect(words.textContent).toBe("Primera línea\n\nSegunda línea")
+    expect(words.textContent).toBe("Primera línea Segunda línea")
     expect(who.textContent).toBe("CherCantante")
     // The mark is drawn again only when what it gets changes.
     expect(printed).toHaveBeenCalled()

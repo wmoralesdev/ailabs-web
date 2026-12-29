@@ -5,54 +5,36 @@ import type { TestimonialContent } from "./types"
  * testimonial, so changing it only changes what the next people agree to.
  */
 export const testimonialEs: TestimonialContent = {
-  metaTitle: "Contanos cómo te fue",
+  metaTitle: "¿Qué te llevaste del taller?",
   metaDescription:
-    "Dejá tu testimonio de un evento, un taller o un proyecto con Ai Labs. Toma dos minutos y lo leemos antes de publicarlo en el sitio.",
-  eventMetaTitle: "{event}: contanos cómo te fue",
-  headline: "Contanos cómo te fue",
-  lead: "Si estuviste en un evento, un taller o un proyecto con nosotros, tu experiencia ayuda a otra persona a decidirse. Toma dos minutos.",
-  eventLabel: "¿En cuál estuviste?",
-  eventPlaceholder: "Elegí una opción",
-  otherEvent: "Otro evento o taller",
-  companyWork: "Un proyecto o capacitación en mi empresa",
-  quoteLabel: "Tu experiencia",
-  quoteHint:
-    "Qué querías resolver, qué te llevaste y qué cambió después, con tus palabras.",
-  quoteCount: {
-    empty: "Entre {min} y {max} caracteres",
-    short: "{n} de {min} como mínimo",
-    ok: "{n} de {max}",
-    long: "{n} de {max}, recortalo un poco",
-  },
+    "Contanos en una o dos frases qué te llevaste de un taller de Ai Labs. Podés agregar tu foto, y lo leemos antes de publicarlo en el sitio.",
+  headline: "¿Qué te llevaste del taller?",
+  lead: "Una o dos frases bastan. Si ya lo usás en tu trabajo, contanos en qué.",
+  count: "{n} de {max}",
+  photoLabel: "Foto (opcional)",
+  photoAlt: "Tu foto, ya agregada",
+  photoRemove: "Quitar",
   nameLabel: "Nombre y apellido",
   roleLabel: "¿A qué te dedicás?",
-  roleHint: "Sale junto a tu nombre. Por ejemplo, gerente de ventas.",
-  emailLabel: "Correo",
-  emailHint: "No se publica. Lo usamos solo si hay que corregir algo con vos.",
-  linkedinLabel: "LinkedIn (opcional)",
-  linkedinHint:
-    "Nos ayuda a confirmar quién escribe. No lo publicamos sin preguntarte.",
+  rolePlaceholder: "Cargo y empresa",
   consent:
-    "Soy mayor de edad y acepto que Ai Labs publique este texto, con mi nombre y a qué me dedico, en su sitio y sus redes. Puedo pedir que lo cambien o lo quiten cuando quiera.",
+    "Soy mayor de edad y acepto que Ai Labs publique lo que puse aquí, foto incluida, en su sitio y sus redes. Puedo pedir que lo quiten cuando quiera.",
   submit: "Enviar testimonio",
   submitting: "Enviando",
   problems: {
     missing: "Falta este dato.",
-    event: "Decinos en cuál estuviste.",
     short: "Escribí al menos {min} caracteres.",
     long: "Tiene que caber en {max} caracteres.",
-    email: "Revisá el correo.",
-    linkedin:
-      "Pegá el enlace de tu perfil, como linkedin.com/in/tu-nombre, o dejalo vacío.",
+    photo: "No pudimos abrir esa foto. Probá con otra.",
     consent: "Necesitamos tu permiso para publicarlo.",
   },
   failures: {
     failed: "No se pudo enviar. Lo que escribiste sigue aquí; probá de nuevo.",
+    photo:
+      "No se pudo guardar la foto. Probá de nuevo, o quitala y enviá solo el texto.",
     unavailable:
       "Ahora mismo no podemos recibir testimonios. Guardá tu texto y probá más tarde.",
-    limitedByEmail:
-      "Hoy ya recibimos tres testimonios con este correo. Guardá tu texto y probá mañana.",
-    limitedByTotal:
+    limited:
       "Nos están llegando muchos a la vez. Guardá tu texto y probá en una hora.",
   },
   posterInvite: "Escribí y miralo aquí",
@@ -60,6 +42,6 @@ export const testimonialEs: TestimonialContent = {
   posterRole: "A qué te dedicás",
   sentTitle: "Gracias, {name}",
   sentBody:
-    "Ya lo recibimos. Lo leemos antes de publicarlo y, si hay que corregir algo, te escribimos a {email}.",
+    "Lo leemos antes de publicarlo. Si después querés cambiarlo o quitarlo, escribile a quien te pasó el enlace.",
   sentCta: "Ver eventos",
 }

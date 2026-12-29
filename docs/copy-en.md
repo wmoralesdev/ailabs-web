@@ -556,31 +556,29 @@ that opens only the code of this page, large. It is not in the header.
 
 ## Testimonial `/testimonio`
 
-Not indexed and out of the menu, the footer and the sitemap: people get here
-from the link the owner sends, almost always over WhatsApp. The form is at the
-left and, from `lg`, a lilac poster at the right shows the testimonial while it
-is written, under a halftone quotation mark; never an invented example. On a
-phone the poster comes with the confirmation. `?evento=<slug>` arrives with that
-event chosen and puts its name and photo in the link preview. It is stored in
-Neon as pending and nothing is published by itself.
+Out of search, the menu, the footer and the sitemap: people get there by the link
+Walter sends, almost always over WhatsApp. It is about the workshops in general,
+never about one event, and short on purpose: one question answered in a sentence
+or two. The title is the question and the label of the text. On a phone it all
+fits one screen and the lilac poster comes with the confirmation; from `lg` the
+poster stands beside it and shows the testimonial while it is written, under a
+halftone quotation mark and never with an invented example. It is stored in Neon
+as pending, the photo in a private R2 bucket, and nothing is published by itself.
 
-- Meta title: "Tell us how it went | Ai Labs"
-- Meta title with `?evento=`: "{event}: tell us how it went | Ai Labs"
-- Meta description: "Leave a testimonial about an event, a workshop or a project with Ai Labs. It takes two minutes and we read it before it goes on the site."
-- H1: "Tell us how it went"
-- Lead: "If you joined an event, a workshop or a project with us, your experience helps someone else decide. It takes two minutes."
-- Field 1: "Which one were you part of?", "Pick an option"; the seven events with a page, "Another event or workshop" and "A project or training at my company"
-- Field 2: "Your experience", "What you wanted to solve, what you took away and what changed after, in your own words."; under it, the count: "Between 40 and 500 characters", "{n} of at least 40", "{n} of 500", "{n} of 500, trim it a little"
-- Field 3: "First and last name"
-- Field 4: "What do you do?", "It goes next to your name. For example, sales manager."
-- Field 5: "Email", "Not published. We only use it if something needs correcting with you."
-- Field 6: "LinkedIn (optional)", "It helps us confirm who is writing. We do not publish it without asking you."
-- Permission, a box that never arrives ticked and the sentence stored with each testimonial: "I am of legal age and I agree that Ai Labs may publish this text, with my name and what I do, on its site and social media. I can ask for it to be changed or removed whenever I want."
+- Meta title: "What did you take away from the workshop? | Ai Labs"
+- Meta description: "Tell us in one or two sentences what you took away from an Ai Labs workshop. You can add your photo, and we read it before it goes on the site."
+- H1: "What did you take away from the workshop?"
+- Lead: "One or two sentences are enough. If you already use it at work, tell us how."
+- Text, 20 to 160 characters; under it, the count: "{n} of 160"
+- Photo: "Photo (optional)"; with one in place, "Remove" and, for screen readers, "Your photo, already added"
+- Name: "First and last name"
+- Occupation: "What do you do?", with "Role and company" inside the field
+- Permission, a box that never arrives ticked and the sentence stored with each testimonial: "I am of legal age and I agree that Ai Labs may publish what I put here, photo included, on its site and social media. I can ask for it to be removed whenever I want."
 - Button: "Send testimonial", "Sending"
-- Errors, each under its field: "Tell us which one it was.", "Write at least {min} characters.", "It has to fit in {max} characters.", "This is missing.", "Check the email address.", "Paste the link to your profile, like linkedin.com/in/your-name, or leave it empty.", "We need your permission to publish it."
-- Not sent: "It could not be sent. What you wrote is still here; try again.", "We cannot receive testimonials right now. Save your text and try again later.", "We already have three testimonials from this email today. Save your text and try again tomorrow.", "A lot of them are coming in at once. Save your text and try again in an hour."
+- Errors, each under its field: "Write at least {minimum} characters.", "It has to fit in {maximum} characters.", "This is missing.", "We could not open that photo. Try another one.", "We need your permission to publish it."
+- Not sent: "It could not be sent. What you wrote is still here; try again.", "The photo could not be saved. Try again, or remove it and send only the text.", "We cannot receive testimonials right now. Save your text and try again later.", "A lot of them are coming in at once. Save your text and try again in an hour."
 - Empty poster: "Write and see it here", "Your name", "What you do"
-- Confirmation: "Thank you, {name}", "We have it. We read it before publishing it and, if something needs correcting, we will write to you at {email}.", "See events" → `/events`
+- Confirmation: "Thank you, {name}", "We read it before publishing it. If you want to change or remove it later, write to whoever sent you the link.", "See events" → `/events`
 
 ## Brand `/brand`
 

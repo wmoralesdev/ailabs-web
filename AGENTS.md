@@ -204,21 +204,28 @@ owner has not confirmed.
   The kit `public/brand/ailabs-brand-kit.zip` holds only Ai Labs artwork and
   is rebuilt with `pnpm brand:kit` whenever a logo file changes. No clear
   space, minimum size or brand contact until the owner sets them.
-- `/testimonio` (`/en/testimonio`) is the form where people leave a
-  testimonial. The owner sends the link over WhatsApp, so it is `noindex` and
-  stays out of the sitemap, the header, the footer and `llms.txt`;
-  `?evento=<slug>` arrives with that event chosen and puts its name and photo in
-  the link preview. From `lg` a lilac poster beside the form shows the
-  testimonial while it is written: an opening quotation mark as live halftone,
-  the words, the name and what the person does, never an invented example. Below
-  `lg` the form is alone and the poster comes with the confirmation. What is
-  not sent yet stays in `sessionStorage`; the permission is ticked by hand every
-  time. The rules are `src/lib/testimonial.ts`, read by the form and again by
-  `src/server/testimonials.ts`, which writes the `testimonials` table in Neon:
-  each row arrives `pending`, with the sentence the person agreed to, at most
-  three per email a day and 200 an hour. Nothing is published by itself. The
-  owner reads them in the terminal with `pnpm testimonials`, after creating the
-  table once with `pnpm testimonials:setup`; they never go to a file.
+- `/testimonio` (`/en/testimonio`) is where people who came to a workshop leave
+  a testimonial, about the workshops in general and never about one event. The
+  owner sends the link over WhatsApp, so it is `noindex` and stays out of the
+  sitemap, the header, the footer and `llms.txt`. The owner wants it short: one
+  question, which is the title and the label of the text (20 to 160
+  characters), the name, what the person does, an optional photo and the
+  permission. No email and no other field. On a phone the whole form fits one
+  screen and the poster comes with the confirmation; from `lg` the lilac poster
+  stands beside the form and shows the testimonial while it is written: an
+  opening quotation mark as live halftone, the words, the photo, the name and
+  what the person does, never an invented example. What is not sent yet stays
+  in `sessionStorage`, except the photo; the permission is ticked by hand every
+  time. `src/lib/photo.ts` makes the photo a 1080px JPEG in the browser, which
+  also drops where it was taken. The rules are `src/lib/testimonial.ts`, read
+  by the form and again by `src/server/testimonials.ts`, which writes the
+  `testimonials` table in Neon (each row `pending`, with the sentence the
+  person agreed to, at most 200 an hour) and puts the photo in the private
+  Cloudflare R2 bucket `ailabs-testimonials` (`src/server/photos.ts`). Nothing
+  is published by itself. The owner reads them in the terminal with
+  `pnpm testimonials`, where each photo has a link for an hour, and
+  `pnpm testimonials delete <id>` honours a request to remove one. An approved
+  photo is copied to `public/`; the bucket never becomes public.
 - `/terms` and `/privacy` still describe the retired member profiles and
   must be rewritten; the footer hides them while `legal.status` is a draft.
 - Retired routes 301 in `src/lib/search-aliases.ts`: `/aperture*`, `/me`, `/u/*`, `/campus-leader` and the old event microsites
@@ -302,10 +309,11 @@ owner has not confirmed.
   `VITE_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` the middleware stays off
   and `/wrapped` shows a neutral notice (in `vite dev` it plays the most
   active member's figures); the rest of the site never needs
-  env vars, except `/testimonio`, which cannot store without `DATABASE_URL`.
-- The site persists the testimonials and nothing else: no payments, no
-  analytics. Neon is written only by `/testimonio` and read only by `/wrapped`,
-  which writes nothing. Keep it that way unless the owner decides otherwise.
+  env vars, except `/testimonio`, which cannot store without them.
+- The site persists the testimonials with their photos and nothing else: no
+  payments, no analytics. Neon is written only by `/testimonio` and read only
+  by `/wrapped`, which writes nothing. Keep it that way unless the owner
+  decides otherwise.
 
 ## Stack
 
@@ -313,7 +321,8 @@ owner has not confirmed.
   Vite, Tailwind CSS v4 with shadcn/Base UI primitives, Vitest and Testing
   Library, pnpm. The build needs no environment variables; `/wrapped` needs
   `VITE_RECAP_ENABLED=true`, the two Clerk keys and `DATABASE_URL`, and
-  `/testimonio` needs `DATABASE_URL`.
+  `/testimonio` needs `DATABASE_URL` and, for the photos, `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME`.
 
 Performance invariants for public pages (guarded by
 `src/lib/performance-guards.test.ts`):
@@ -322,8 +331,9 @@ Performance invariants for public pages (guarded by
   `createIsomorphicFn`, so client navigation never waits on a server
   function. Clerk stays scoped to `/wrapped`:
   `ClerkProvider` wraps only its routes, never `__root__`, so
-  public pages ship no auth client. The Neon driver stays in `src/server`, for
-  `/wrapped` and `/testimonio`, and never reaches the browser.
+  public pages ship no auth client. The Neon driver, for `/wrapped` and
+  `/testimonio`, and the R2 client, for the photos of the testimonials, stay in
+  `src/server` and never reach the browser.
 - No WebGL: live halftone is 2D canvas (`HalftoneCanvas`, `HalftoneLens`,
   `HalftoneFigure`, `PrintCell`) that only draws on screen, while ink or the hero's story
   moves; marks and
@@ -350,8 +360,8 @@ Performance invariants for public pages (guarded by
   the player, the sign-in gate and the share image
 - `src/components/testimonial` — the form, the poster and the page of
   `/testimonio`
-- `src/server` — server functions; `recap.ts` reads the `recap_*` tables and
-  `testimonials.ts` writes `testimonials`
+- `src/server` — server functions; `recap.ts` reads the `recap_*` tables,
+  `testimonials.ts` writes `testimonials` and `photos.ts` its bucket
 - `src/content` — localized content, the contract, event photo lists and
   `booking.ts`
 - `src/lib` — SEO helpers, search aliases, service page ids, logo dots
@@ -443,8 +453,8 @@ this brief; do not let new files add to them.
 - Add the Cursor and Cognition marks to `assets/logos` and run
   `pnpm halftone:logos`, then list them in `home.ambassadors.logos`.
 - Rewrite `/terms` and `/privacy` for a site that stores only the testimonials.
-- Before sharing `/testimonio`: `DATABASE_URL` in production and one run of
-  `pnpm testimonials:setup` against that database.
+- Before sharing `/testimonio`: the four `R2_*` variables in production and one
+  run of `pnpm testimonials:setup` against that database.
 - Send photos of the Supabase Builder Day, the only event page without them,
   and one of the DevDay Exchange audience.
 - The rest of the podium of the Cursor Hackathon and of the Buildathon
