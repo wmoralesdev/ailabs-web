@@ -22,16 +22,26 @@ describe("performance guards", () => {
     expect(locale).not.toMatch(/resolveLocaleContext = createServerFn/)
   })
 
-  it("ships no WebGL: bands print with the 2D halftone field", () => {
+  it("ships WebGL only for the home's cover, after the first paint", () => {
     const banner = readFileSync(
       "src/components/ui/canvas-reveal-banner.tsx",
       "utf8"
     )
     expect(banner).toContain("<HalftoneCanvas")
-    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
-      dependencies: Record<string, string>
-    }
-    expect(pkg.dependencies.three).toBeUndefined()
+    const users = walk("src").filter(
+      (path) =>
+        /\.tsx?$/.test(path) &&
+        /from "three["/]/.test(readFileSync(path, "utf8"))
+    )
+    expect(users).toEqual(["src/components/home/cover-liquid.ts"])
+    // Loaded on demand: a static import would put Three.js in the page's bundle.
+    const importers = walk("src").filter(
+      (path) =>
+        /\.tsx?$/.test(path) &&
+        !path.includes(".test.") &&
+        /from "[^"]*cover-liquid"/.test(readFileSync(path, "utf8"))
+    )
+    expect(importers).toEqual([])
   })
 
   it("keeps auth and the database scoped to /wrapped: no payment client", () => {

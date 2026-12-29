@@ -134,7 +134,15 @@ owner has not confirmed.
   (`src/assets/cover`), over a still for reduced motion, data saving, blocked
   autoplay and no JavaScript. The server prints the source of `startCover` in
   the page, so it starts with the first paint; its body cannot use anything
-  from outside. The halftone hero that was here (`HomeHero`) stays on
+  from outside. With a mouse, `cover-liquid.ts` then draws the same art live
+  with Three.js so it answers the pointer (the owner asked for it on
+  2026-12-29). It loads after the entrance has what it needs, follows the
+  video's clock, and takes its place only after it has run smoothly for a
+  moment; it sets its own resolution by the time of the graphics card and gives
+  the cover back to the video when it cannot keep up. Phones, reduced motion,
+  data saving and browsers without WebGL 2 keep the video or the still. Its
+  shader and its numbers are the ones the videos were rendered with: change one
+  and render the other. The halftone hero that was here (`HomeHero`) stays on
   `/events`, `/community` and `/brand`, and is what this file calls the home
   hero.
 - The home (`/`) has six sections, in this order: Cover (flat logo, headline,
@@ -330,13 +338,14 @@ Performance invariants for public pages (guarded by
   function. Clerk and the Neon driver stay scoped to `/wrapped`:
   `ClerkProvider` wraps only its routes, never `__root__`, so
   public pages ship no auth client.
-- No WebGL: live halftone is 2D canvas (`HalftoneCanvas`, `HalftoneLens`,
-  `HalftoneFigure`, `PrintCell`) that only draws on screen, while ink or the hero's story
-  moves; marks and
-  icons are inline SVG dots; photos are plain lazy `<img>`s. Only the Plus
-  Jakarta Sans Latin font is preloaded. The cover's liquid is one pair of
-  videos per visit, at most 3.5 MB on a desktop and 1.9 MB on a phone, and none
-  under reduced motion or data saving.
+- WebGL only in the home's cover (`cover-liquid.ts`, some 140 KB of Three.js
+  loaded on demand, never imported statically). Live halftone is 2D canvas
+  (`HalftoneCanvas`, `HalftoneLens`, `HalftoneFigure`, `PrintCell`) that only
+  draws on screen, while ink or the hero's story moves; marks and icons are
+  inline SVG dots; photos are plain lazy `<img>`s. Only the Plus Jakarta Sans
+  Latin font is preloaded. The cover's art is one pair of videos per visit, at
+  most 3.5 MB on a desktop and 1.9 MB on a phone, and none under reduced
+  motion or data saving.
 - New ambassador marks go in `assets/logos` as single-colour SVGs and
   `pnpm halftone:logos` regenerates `src/lib/logo-dots.ts`; Cursor and
   Cognition are still missing there. New photos are resized to 1920px on

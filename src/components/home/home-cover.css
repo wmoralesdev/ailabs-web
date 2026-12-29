@@ -97,6 +97,16 @@
   opacity: 1;
 }
 
+/* The live liquid, once it has proved it runs smoothly. */
+.cover-art canvas {
+  opacity: 0;
+}
+
+.cover-art[data-liquid] canvas {
+  opacity: 1;
+  transition: opacity 0.8s linear;
+}
+
 /*
  * Chrome takes the first frame of a video as the page's largest paint even at
  * opacity 0. Clipped, the loop counts only once it shows.

@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { HomeCover } from "@/components/home/home-cover"
 import { en } from "@/content/en"
@@ -18,7 +18,25 @@ vi.mock("@/components/home/cover-motion", () => ({
   startCover: vi.fn(() => () => {}),
 }))
 
-afterEach(cleanup)
+const startLiquid = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+vi.mock("@/components/home/cover-liquid", () => ({ startLiquid }))
+
+const MOUSE = "(hover: hover) and (pointer: fine)"
+const CALM = "(prefers-reduced-motion: reduce)"
+let queries: Array<string> = []
+
+beforeEach(() => {
+  queries = []
+  startLiquid.mockClear()
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: queries.includes(query),
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe("home cover", () => {
   it.each([
@@ -72,6 +90,36 @@ describe("home cover", () => {
     }
     expect(container.querySelector("picture img")).toHaveAttribute("alt", "")
   })
+
+  it("brings the live liquid with a mouse, once the entrance has room", async () => {
+    queries = [MOUSE]
+    const { container, unmount } = render(
+      <HomeCover locale="es" content={es} />
+    )
+    const art = container.querySelector(".cover-art")!
+    expect(startLiquid).not.toHaveBeenCalled()
+    art.dispatchEvent(new Event("room"))
+    await vi.waitFor(() =>
+      expect(startLiquid).toHaveBeenCalledWith(art, expect.any(AbortSignal))
+    )
+    const [, signal] = startLiquid.mock.calls[0] as unknown as [
+      Element,
+      AbortSignal,
+    ]
+    unmount()
+    expect(signal.aborted).toBe(true)
+  })
+
+  it.each([["on a phone"], ["under reduced motion", MOUSE, CALM]])(
+    "keeps the videos %s",
+    async (_, ...matching) => {
+      queries = matching
+      const { container } = render(<HomeCover locale="es" content={es} />)
+      container.querySelector(".cover-art")!.dispatchEvent(new Event("room"))
+      await new Promise((done) => setTimeout(done, 20))
+      expect(startLiquid).not.toHaveBeenCalled()
+    }
+  )
 
   it("leaves the lens the script drew when React renders again", () => {
     const { container, rerender } = render(

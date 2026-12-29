@@ -9,6 +9,11 @@ type Cover = HTMLElement & { stopCover?: () => void }
  * and the entrance fades out. The still under them appears by itself (CSS) when
  * no video starts: autoplay blocked, a slow network, no JavaScript.
  *
+ * With a mouse, `cover-liquid.ts` draws the same work live over the videos.
+ * It loads when the `room` event says the entrance has what it needs. While
+ * `data-liquid` is on the art they are not needed, and they come back if
+ * it goes.
+ *
  * It has to stand on its own. The server prints its source inside the page, so
  * the art starts with the first paint and not after hydration; nothing in the
  * body can come from outside it. React calls it again on mount, which only
@@ -19,6 +24,7 @@ export function startCover(cover: Cover): () => void {
 
   const JOIN = 3.2
   const PATIENCE = 3000
+  const FADE = 900
   const HEADER = 72
   const calm = matchMedia("(prefers-reduced-motion: reduce)")
   const tall = matchMedia("(max-aspect-ratio: 3/4)")
@@ -48,13 +54,14 @@ export function startCover(cover: Cover): () => void {
     video.load()
   }
   const fetchLoop = () => {
-    if (loop.hasAttribute("src")) return
+    if (loop.hasAttribute("src") || "liquid" in art.dataset) return
     loop.preload = "auto"
     loop.src = file(loop)
+    art.dispatchEvent(new Event("room"))
   }
   const startLoop = () => {
     fetchLoop()
-    play(loop)
+    if (loop.hasAttribute("src")) play(loop)
   }
 
   // Only the loop, over the still.
@@ -116,6 +123,22 @@ export function startCover(cover: Cover): () => void {
     entrance.play().catch(settle)
   }
 
+  // The live liquid came or went. It fades in, so the videos wait for that.
+  const relay = () => {
+    clearTimeout(late)
+    if ("liquid" in art.dataset) {
+      late = window.setTimeout(() => {
+        for (const video of [entrance, loop]) {
+          delete video.dataset.on
+          drop(video)
+        }
+      }, FADE)
+      return
+    }
+    art.dataset.still = ""
+    settle()
+  }
+
   // Turning the phone, or asking for less motion, leaves only the loop.
   const swap = () => {
     delete loop.dataset.on
@@ -144,6 +167,7 @@ export function startCover(cover: Cover): () => void {
     },
     { signal }
   )
+  art.addEventListener("liquid", relay, { signal })
   tall.addEventListener("change", swap, { signal })
   calm.addEventListener("change", swap, { signal })
   document.addEventListener("visibilitychange", resume, { signal })
@@ -180,8 +204,10 @@ export function startCover(cover: Cover): () => void {
       "pointermove",
       (event) => {
         if (calm.matches || !inView) return
-        toX = (event.clientX / innerWidth) * 2 - 1
-        toY = (event.clientY / innerHeight) * 2 - 1
+        // The live liquid leans by itself.
+        const lean = "liquid" in art.dataset ? 0 : 2
+        toX = (event.clientX / innerWidth - 0.5) * lean
+        toY = (event.clientY / innerHeight - 0.5) * lean
         frame ||= requestAnimationFrame(drift)
       },
       { passive: true, signal }

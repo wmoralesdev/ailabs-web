@@ -28,6 +28,39 @@ const LENS = { __html: "" }
 /** The place in the entrance, for the delays of `home-cover.css`. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties
 
+/**
+ * With a mouse, brings the live liquid that answers it. The videos go first:
+ * it waits until they have what the entrance needs. If it
+ * does not load or does not run well, the videos stay.
+ */
+function followPointer(cover: HTMLElement) {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean }
+  }
+  if (
+    connection?.saveData ||
+    !matchMedia("(hover: hover) and (pointer: fine)").matches ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return
+  }
+  const art = cover.querySelector<HTMLElement>(".cover-art")!
+  const end = new AbortController()
+  const { signal } = end
+  const bring = () => {
+    if (signal.aborted) return
+    import("@/components/home/cover-liquid")
+      .then(({ startLiquid }) =>
+        signal.aborted ? undefined : startLiquid(art, signal)
+      )
+      .catch(() => {})
+  }
+  // `startCover` asks for the loop at that moment, and says so.
+  if (art.querySelector(".cover-loop")?.hasAttribute("src")) bring()
+  else art.addEventListener("room", bring, { once: true, signal })
+  return () => end.abort()
+}
+
 type HomeCoverProps = {
   locale: Locale
   content: SiteContent
@@ -35,7 +68,7 @@ type HomeCoverProps = {
 
 /**
  * The home's first screen: the flat logo over liquid art that pours in and
- * then never stops, a glass menu, one headline, one line and the booking
+ * then never stops (and answers the mouse), a glass menu, one headline, one line and the booking
  * button. It brings its own menu, so the site's header stays away until the
  * cover has left the screen (`data-cover`, read by `home-cover.css`).
  */
@@ -43,6 +76,7 @@ function HomeCover({ locale, content }: HomeCoverProps) {
   const root = useRef<HTMLElement>(null)
   // On the first load the script below already started it.
   useEffect(() => (root.current ? startCover(root.current) : undefined), [])
+  useEffect(() => (root.current ? followPointer(root.current) : undefined), [])
 
   const { hero } = content.home
   const { chrome, microcopy } = content
