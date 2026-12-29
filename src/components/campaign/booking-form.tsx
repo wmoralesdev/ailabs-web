@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import type { BookerContent, Locale } from "@/content"
 import { BOOKING_ROLE_OPTIONS, BOOKING_TOPIC_OPTIONS } from "@/content/booking"
 import type { BookingTopic } from "@/content/booking"
+import { trackBooking } from "@/lib/analytics"
 import { BookingError, createBooking } from "@/lib/cal-booking"
 import type { BookingResult } from "@/lib/cal-booking"
 import { cn } from "@/lib/utils"
@@ -121,6 +122,7 @@ function BookingForm({
         language: locale,
       })
       onBooked(result, text("email"))
+      trackBooking(text("topic"))
     } catch (failure) {
       if (failure instanceof BookingError && failure.rejected) {
         onRejected()
