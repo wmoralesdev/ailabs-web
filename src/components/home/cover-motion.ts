@@ -47,6 +47,15 @@ export function startCover(cover: Cover): () => void {
     video.removeAttribute("src")
     video.load()
   }
+  const fetchLoop = () => {
+    if (loop.hasAttribute("src")) return
+    loop.preload = "auto"
+    loop.src = file(loop)
+  }
+  const startLoop = () => {
+    fetchLoop()
+    play(loop)
+  }
 
   // Only the loop, over the still.
   const settle = () => {
@@ -54,13 +63,22 @@ export function startCover(cover: Cover): () => void {
     delete art.dataset.live
     delete entrance.dataset.on
     drop(entrance)
-    if (!calm.matches && !thrifty) play(loop)
+    if (!calm.matches && !thrifty) startLoop()
   }
 
   const follow = () => {
     if (signal.aborted || !entrance.hasAttribute("src")) return
-    if (entrance.currentTime >= JOIN || entrance.ended) play(loop)
-    else requestAnimationFrame(follow)
+    const { buffered, currentTime, ended } = entrance
+    if (currentTime >= JOIN || ended) {
+      startLoop()
+      return
+    }
+    // The loop waits for the entrance to have all it needs until the join: on
+    // a slow network, together, they stall each other.
+    if (buffered.length && buffered.end(buffered.length - 1) >= JOIN) {
+      fetchLoop()
+    }
+    requestAnimationFrame(follow)
   }
 
   // A hidden tab may stop the video that shows, and off screen we stop the loop.
@@ -94,8 +112,6 @@ export function startCover(cover: Cover): () => void {
     }
     if (signal.aborted) return
     late = window.setTimeout(settle, PATIENCE)
-    loop.preload = "auto"
-    loop.src = file(loop)
     entrance.src = file(entrance)
     entrance.play().catch(settle)
   }
@@ -103,8 +119,7 @@ export function startCover(cover: Cover): () => void {
   // Turning the phone, or asking for less motion, leaves only the loop.
   const swap = () => {
     delete loop.dataset.on
-    if (calm.matches) drop(loop)
-    else if (!thrifty) loop.src = file(loop)
+    drop(loop)
     settle()
   }
 

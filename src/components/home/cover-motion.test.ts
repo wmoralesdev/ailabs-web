@@ -65,7 +65,35 @@ describe("cover motion", () => {
     runInline(root)
     await vi.waitFor(() => expect(play).toHaveBeenCalled())
     expect(video("entrance").getAttribute("src")).toBe("in.mp4")
+  })
+
+  it("asks for the loop once the entrance has what it needs", async () => {
+    startCover(cover())
+    const entrance = video("entrance")
+    await vi.waitFor(() => expect(entrance.hasAttribute("src")).toBe(true))
+    let end = 1.4
+    Object.defineProperty(entrance, "buffered", {
+      get: () => ({ length: 1, end: () => end }),
+    })
+    play.mockClear()
+    entrance.dispatchEvent(new Event("playing"))
+    expect(video("loop").hasAttribute("src")).toBe(false)
+    end = 3.3
+    await vi.waitFor(() =>
+      expect(video("loop").getAttribute("src")).toBe("loop.mp4")
+    )
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it("starts the loop at the join even if it was never asked for", async () => {
+    startCover(cover())
+    const entrance = video("entrance")
+    await vi.waitFor(() => expect(entrance.hasAttribute("src")).toBe(true))
+    Object.defineProperty(entrance, "currentTime", { value: 3.2 })
+    play.mockClear()
+    entrance.dispatchEvent(new Event("playing"))
     expect(video("loop").getAttribute("src")).toBe("loop.mp4")
+    expect(play).toHaveBeenCalledOnce()
   })
 
   it("starts once: React gets the cleanup of the cover already running", () => {
@@ -130,13 +158,13 @@ describe("cover motion", () => {
 
   it("lets the videos go only when the cover has left the page", async () => {
     const root = cover()
-    const loop = video("loop")
+    const entrance = video("entrance")
     const stop = startCover(root)
-    await vi.waitFor(() => expect(loop.hasAttribute("src")).toBe(true))
+    await vi.waitFor(() => expect(entrance.hasAttribute("src")).toBe(true))
     stop()
-    expect(loop.hasAttribute("src")).toBe(true)
+    expect(entrance.hasAttribute("src")).toBe(true)
     root.remove()
     stop()
-    expect(loop.hasAttribute("src")).toBe(false)
+    expect(entrance.hasAttribute("src")).toBe(false)
   })
 })

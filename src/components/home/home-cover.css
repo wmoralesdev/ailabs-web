@@ -97,6 +97,14 @@
   opacity: 1;
 }
 
+/*
+ * Chrome takes the first frame of a video as the page's largest paint even at
+ * opacity 0. Clipped, the loop counts only once it shows.
+ */
+.cover-loop:not([data-on]) {
+  clip-path: inset(50%);
+}
+
 .cover-entrance {
   transition: opacity 0.4s linear;
 }
