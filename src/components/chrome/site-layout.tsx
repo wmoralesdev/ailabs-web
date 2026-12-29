@@ -1,7 +1,9 @@
+import { useEffect } from "react"
 import { Outlet, useRouterState } from "@tanstack/react-router"
 
 import { SiteFooter } from "@/components/chrome/site-footer"
 import { SiteHeader } from "@/components/chrome/site-header"
+import { startAnalytics } from "@/lib/analytics"
 import { useLocaleContext } from "@/lib/locale-context"
 
 const chromeShellClassName = "flex min-h-dvh flex-col"
@@ -14,6 +16,8 @@ function SiteLayout() {
   const chromeless = useRouterState({
     select: (state) => /\/wrapped$/.test(state.location.pathname),
   })
+
+  useEffect(() => startAnalytics(), [])
 
   if (chromeless) {
     return (

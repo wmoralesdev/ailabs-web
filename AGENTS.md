@@ -302,7 +302,16 @@ owner has not confirmed.
   and `/wrapped` shows a neutral notice (in `vite dev` it plays the most
   active member's figures); the rest of the site never needs
   env vars.
-- The site persists nothing else: no payments, no analytics. Neon is read
+- Measurement is Google Analytics 4 (`src/lib/analytics.ts`), on since
+  2026-12-28 with the owner's `GA_MEASUREMENT_ID`; the owner decided not to
+  wait for the cookie notice and the rewritten `/privacy`, which come later.
+  Do not add the GTM container too: it carries the same ID. `ad_user_data`
+  stays denied, because the stream has automatic capture of emails and phones
+  turned on. It runs only on `www.ailabs.sv`, after the page has loaded, with
+  analytics denied where consent comes first (the site has no banner). The one
+  event of our own is `diagnostico_agendado`, with the topic picked and nothing
+  the visitor typed.
+- The site persists nothing else and takes no payments. Neon is read
   only by `/wrapped`, which writes nothing. Keep it that
   way unless the owner decides otherwise.
 
@@ -443,7 +452,8 @@ this brief; do not let new files add to them.
   `src/content/booking.ts`.
 - Add the Cursor and Cognition marks to `assets/logos` and run
   `pnpm halftone:logos`, then list them in `home.ambassadors.logos`.
-- Rewrite `/terms` and `/privacy` for a site that stores nothing.
+- Rewrite `/terms` and `/privacy` for a site that stores nothing, and add the
+  cookie notice for Google Analytics.
 - Send photos of the Supabase Builder Day, the only event page without them,
   and one of the DevDay Exchange audience.
 - The rest of the podium of the Cursor Hackathon and of the Buildathon
