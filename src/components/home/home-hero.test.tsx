@@ -41,7 +41,6 @@ describe("home hero on the community page", () => {
       render(
         <HomeHero
           locale={locale}
-          content={content}
           hero={{
             label: copy.label,
             headline: copy.headline,
@@ -75,8 +74,20 @@ describe("home hero on the community page", () => {
     }
   )
 
-  it("shows no note on the home", () => {
-    render(<HomeHero locale="es" content={es} />)
-    expect(screen.queryByText(es.community.joinHint)).not.toBeInTheDocument()
+  it("prints a note only when the page sends one", () => {
+    const copy = es.community
+    render(
+      <HomeHero
+        locale="es"
+        hero={{
+          label: copy.label,
+          headline: copy.headline,
+          lead: copy.lead,
+          primaryCta: { label: copy.joinCta, href: COMMUNITY_WHATSAPP_URL },
+          secondaryCta: { label: copy.eventsCta, href: "/events" },
+        }}
+      />
+    )
+    expect(screen.queryByText(copy.joinHint)).not.toBeInTheDocument()
   })
 })

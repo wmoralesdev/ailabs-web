@@ -6,10 +6,9 @@ import { ArrowRight01Icon, Download04Icon } from "@hugeicons/core-free-icons"
 
 import { HalftoneCanvas } from "@/components/halftone/halftone-canvas"
 import { Eyebrow } from "@/components/ui/eyebrow"
-import type { HomeHeroContent, Locale, SiteContent } from "@/content"
+import type { HomeHeroContent, Locale } from "@/content"
 import { useHomeEntrance } from "@/lib/home-motion"
 import { isInternalHref, routeForHref } from "@/lib/locale-links"
-import { localizedPath } from "@/lib/locale-path"
 
 type HomeHeroLinkAction = {
   label: string
@@ -22,21 +21,18 @@ type HomeHeroLinkAction = {
 
 type HomeHeroProps = {
   locale: Locale
-  content: SiteContent
-  /** Reuse this hero with another page's copy. Omit to use the home hero. */
-  hero?: HomeHeroContent
+  hero: HomeHeroContent
   /** When set, the primary control is this link instead of the booking CTA. */
   primaryAction?: HomeHeroLinkAction
   /** Extra controls after the primary one, such as a second button. */
   extraActions?: ReactNode
   /** A short line under the actions, such as what happens when they open. */
   note?: string
-  /** On the home, hash CTAs stay on the page; elsewhere they lead home. */
-  samePageCtas?: boolean
 }
 
 /**
- * Typographic hero beside the Ai Labs mark printed as a live halftone. The
+ * Typographic hero of `/events`, `/community` and `/brand` (the home has its
+ * own cover), beside the Ai Labs mark printed as a live halftone. The
  * whole section is the pointer surface: the cursor drags ink through the dot
  * screen and it melts into the mark where they meet. One headline, one lead,
  * two actions. The mark tells the headline's story: scattered dots settle into
@@ -45,25 +41,15 @@ type HomeHeroProps = {
  */
 function HomeHero({
   locale,
-  content,
-  hero = content.home.hero,
+  hero,
   primaryAction,
   extraActions,
   note,
-  samePageCtas = true,
 }: HomeHeroProps) {
   const root = useRef<HTMLElement>(null)
   useHomeEntrance(root, "hero", locale)
-  // Hash CTAs belong to the home; from another page they go there.
-  const resolveHref = (href: string) => {
-    if (href.startsWith("#") && !samePageCtas) {
-      return `${localizedPath(locale, "/")}${href}`
-    }
-    if (isInternalHref(href)) {
-      return routeForHref(href, locale)
-    }
-    return href
-  }
+  const resolveHref = (href: string) =>
+    isInternalHref(href) ? routeForHref(href, locale) : href
   const primaryHref = resolveHref(hero.primaryCta.href)
   const secondaryHref = resolveHref(hero.secondaryCta.href)
 

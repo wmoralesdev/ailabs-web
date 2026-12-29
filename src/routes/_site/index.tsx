@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { HomeAmbassadors } from "@/components/home/home-ambassadors"
 import { HomeBooking } from "@/components/home/home-booking"
+import { HomeCover } from "@/components/home/home-cover"
 import { HomeFaq } from "@/components/home/home-faq"
-import { HomeHero } from "@/components/home/home-hero"
 import { HomeMethod } from "@/components/home/home-method"
 import { HomeOffers } from "@/components/home/home-offers"
 import { useLocaleContext } from "@/lib/locale-context"
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_site/")({
       return {}
     }
     const { locale, content } = loaderData
-    const { meta, home } = content
+    const { meta, home, chrome } = content
     const page = buildPageMeta({
       locale,
       title: meta.title,
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_site/")({
           locale,
           title: meta.title,
           description: meta.description,
-          organizationDescription: home.hero.lead,
+          organizationDescription: chrome.footer.brandLine,
           services: [
             {
               name: automation.title,
@@ -59,14 +59,14 @@ export const Route = createFileRoute("/_site/")({
   component: HomePage,
 })
 
-/** Six sections: hero, ambassadors, offers, method, FAQ, booking. */
+/** Six sections: cover, ambassadors, offers, method, FAQ, booking. */
 export function HomePage() {
   const { locale, content } = useLocaleContext()
   const { home } = content
 
   return (
     <div>
-      <HomeHero locale={locale} content={content} />
+      <HomeCover locale={locale} content={content} />
       <HomeAmbassadors ambassadors={home.ambassadors} />
       <HomeOffers offers={home.offers} locale={locale} />
       <HomeMethod method={home.method} locale={locale} />

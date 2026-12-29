@@ -126,11 +126,9 @@ export const en: SiteContent = {
   },
   home: {
     hero: {
-      label: "Ai Labs · San Salvador",
       headline: "Less manual work in your company. More control.",
-      lead: "We design and implement automations and custom software for companies in El Salvador, and prepare your team to run them without depending on us.",
+      lead: "Automations and custom software in El Salvador.",
       primaryCta: { label: "Book a 30-minute diagnostic", href: "/agendar" },
-      secondaryCta: { label: "See how we work", href: "#metodo" },
     },
     ambassadors: {
       label: "We are members of the community programs of",

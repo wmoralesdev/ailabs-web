@@ -72,16 +72,11 @@ function SiteHeader({
   }, [])
 
   return (
+    // On the home it waits for the cover to leave the screen (home-cover.css).
     <header
       data-scrolled={scrolled || mobileOpen ? "" : undefined}
-      className="group/header sticky top-0 z-40 bg-background/92 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[box-shadow] duration-200 data-scrolled:shadow-[0_1px_0_var(--border)] supports-backdrop-filter:bg-background/80"
+      className="site-header group/header sticky top-0 z-40 bg-background/92 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[box-shadow] duration-200 data-scrolled:shadow-[0_1px_0_var(--border)] supports-backdrop-filter:bg-background/80"
     >
-      <a
-        href="#main"
-        className="btn sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-3 focus-visible:left-3 focus-visible:z-50"
-      >
-        {microcopy.skipToContent}
-      </a>
       <div className="page-gutter mx-auto flex h-[4.5rem] max-w-content items-center justify-between gap-4">
         {showBrandLink ? (
           <Link

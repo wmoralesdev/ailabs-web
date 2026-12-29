@@ -182,10 +182,9 @@ describe("home copy", () => {
     expect(en.home.hero.headline).toBe(
       "Less manual work in your company. More control."
     )
-    const hero = readFileSync("src/components/home/home-hero.tsx", "utf8")
-    expect(hero).toContain("{hero.lead}")
-    expect(hero).toContain("hero.headline")
-    expect(hero).not.toContain("agencyAnswer")
+    const cover = readFileSync("src/components/home/home-cover.tsx", "utf8")
+    expect(cover).toContain("{hero.lead}")
+    expect(cover).toContain("hero.headline")
   })
 
   it("keeps the FAQ to five visible answers, mirrored in JSON-LD and llms.txt", () => {

@@ -67,7 +67,6 @@ export function BrandPage() {
     <>
       <HomeHero
         locale={locale}
-        content={content}
         hero={hero}
         primaryAction={{
           label: brand.kitCta,

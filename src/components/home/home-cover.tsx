@@ -1,0 +1,151 @@
+import { Fragment, useEffect, useRef } from "react"
+import type { CSSProperties } from "react"
+import { Link, ScriptOnce } from "@tanstack/react-router"
+
+import entranceTallAv1 from "@/assets/cover/entrance-tall.av1.mp4"
+import entranceTall from "@/assets/cover/entrance-tall.mp4"
+import entranceWideAv1 from "@/assets/cover/entrance.av1.mp4"
+import entranceWide from "@/assets/cover/entrance.mp4"
+import loopTallAv1 from "@/assets/cover/loop-tall.av1.mp4"
+import loopTall from "@/assets/cover/loop-tall.mp4"
+import loopWideAv1 from "@/assets/cover/loop.av1.mp4"
+import loopWide from "@/assets/cover/loop.mp4"
+import stillTall from "@/assets/cover/still-tall.webp"
+import stillWide from "@/assets/cover/still.webp"
+import { getChromeNavItems } from "@/components/chrome/chrome-nav-items"
+import { startCover } from "@/components/home/cover-motion"
+import type { Locale, SiteContent } from "@/content"
+import { alternatePath, localizedPath } from "@/lib/locale-path"
+
+import "./home-cover.css"
+
+/**
+ * What React knows of the lens, which the script draws. One object for every
+ * render: a new one would make React empty the lens each time.
+ */
+const LENS = { __html: "" }
+
+/** The place in the entrance, for the delays of `home-cover.css`. */
+const step = (index: number) => ({ "--i": index }) as CSSProperties
+
+type HomeCoverProps = {
+  locale: Locale
+  content: SiteContent
+}
+
+/**
+ * The home's first screen: the flat logo over liquid art that pours in and
+ * then never stops, a glass menu, one headline, one line and the booking
+ * button. It brings its own menu, so the site's header stays away until the
+ * cover has left the screen (`data-cover`, read by `home-cover.css`).
+ */
+function HomeCover({ locale, content }: HomeCoverProps) {
+  const root = useRef<HTMLElement>(null)
+  // On the first load the script below already started it.
+  useEffect(() => (root.current ? startCover(root.current) : undefined), [])
+
+  const { hero } = content.home
+  const { chrome, microcopy } = content
+  const nav = getChromeNavItems(chrome.nav, locale)
+  const alternate = alternatePath(localizedPath(locale))
+
+  return (
+    <section
+      ref={root}
+      aria-labelledby="cover-title"
+      data-cover="in"
+      className="cover"
+      suppressHydrationWarning
+    >
+      <div className="cover-panel">
+        <div className="cover-art" aria-hidden="true" suppressHydrationWarning>
+          <picture>
+            <source media="(max-aspect-ratio: 3/4)" srcSet={stillTall} />
+            <img src={stillWide} alt="" />
+          </picture>
+          <video
+            className="cover-loop"
+            data-wide={loopWide}
+            data-wide-av1={loopWideAv1}
+            data-tall={loopTall}
+            data-tall-av1={loopTallAv1}
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            tabIndex={-1}
+            suppressHydrationWarning
+          />
+          <video
+            className="cover-entrance"
+            data-wide={entranceWide}
+            data-wide-av1={entranceWideAv1}
+            data-tall={entranceTall}
+            data-tall-av1={entranceTallAv1}
+            muted
+            playsInline
+            disablePictureInPicture
+            tabIndex={-1}
+            suppressHydrationWarning
+          />
+        </div>
+
+        <nav className="cover-menu" aria-label={microcopy.primaryNavigation}>
+          <div className="cover-glass" suppressHydrationWarning />
+          <svg
+            className="cover-lens"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={LENS}
+            suppressHydrationWarning
+          />
+          <a href="#services" style={step(0)}>
+            {nav.services.label}
+          </a>
+          <Link to={nav.events.to as never} style={step(1)}>
+            {nav.events.label}
+          </Link>
+          <a
+            href={alternate.path}
+            hrefLang={alternate.locale}
+            lang={alternate.locale}
+            style={step(2)}
+          >
+            {microcopy.languageSwitch}
+          </a>
+        </nav>
+
+        <div className="cover-words">
+          <div>
+            <img
+              className="cover-logo"
+              src="/brand/ailabs-light.svg"
+              alt="Ai Labs"
+              width={1284}
+              height={324}
+            />
+            <h1 id="cover-title">
+              {hero.headline.split(" ").map((word, index) => (
+                <Fragment key={`${index}-${word}`}>
+                  {index > 0 ? " " : null}
+                  <span style={step(index)}>{word}</span>
+                </Fragment>
+              ))}
+            </h1>
+            <p>{hero.lead}</p>
+          </div>
+          <Link
+            to={localizedPath(locale, hero.primaryCta.href) as never}
+            className="cover-cta"
+          >
+            {hero.primaryCta.label}
+          </Link>
+        </div>
+      </div>
+      <ScriptOnce>
+        {`(${startCover.toString()})(document.currentScript.parentElement)`}
+      </ScriptOnce>
+    </section>
+  )
+}
+
+export { HomeCover }

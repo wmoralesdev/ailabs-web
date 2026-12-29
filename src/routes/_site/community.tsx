@@ -70,7 +70,6 @@ export function CommunityPage() {
     <>
       <HomeHero
         locale={locale}
-        content={content}
         hero={hero}
         primaryAction={{
           label: copy.joinCta,

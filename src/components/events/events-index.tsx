@@ -460,7 +460,6 @@ function EventsIndex({ locale, content, now, highlights }: EventsIndexProps) {
     <article className="bg-background text-foreground">
       <HomeHero
         locale={locale}
-        content={content}
         hero={hero}
         primaryAction={{
           label: copy.calendarLabel,

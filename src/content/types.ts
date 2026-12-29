@@ -85,6 +85,12 @@ export type HomeHeroContent = {
   secondaryCta: NavItem
 }
 
+/** The home's cover: one headline, one line and one button. */
+export type HomeCoverContent = Pick<
+  HomeHeroContent,
+  "headline" | "lead" | "primaryCta"
+>
+
 /** Technology marks printed as halftone dots (`src/lib/logo-dots.ts`). */
 export type TrustLogoId =
   | "spacexai"
@@ -168,7 +174,7 @@ export type HomeBookingContent = {
 }
 
 export type HomeContent = {
-  hero: HomeHeroContent
+  hero: HomeCoverContent
   ambassadors: HomeAmbassadorsContent
   offers: HomeOffersContent
   method: HomeMethodContent

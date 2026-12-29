@@ -43,14 +43,13 @@ describe("public home content", () => {
         expect(footerHrefs).not.toContain(retired)
       }
       expect(content.home.hero.primaryCta.href).toBe("/agendar")
-      expect(content.home.hero.secondaryCta.href).toBe("#metodo")
     }
   })
 
   it("renders six sections in order and publishes offers and FAQ as JSON-LD", () => {
     const route = readFileSync("src/routes/_site/index.tsx", "utf8")
     const order = [
-      "<HomeHero",
+      "<HomeCover",
       "<HomeAmbassadors",
       "<HomeOffers",
       "<HomeMethod",
@@ -60,7 +59,7 @@ describe("public home content", () => {
     const positions = order.map((tag) => route.indexOf(tag))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
-    expect(route).toContain("organizationDescription: home.hero.lead")
+    expect(route).toContain("organizationDescription: chrome.footer.brandLine")
     expect(route).toContain("buildFaqJsonLd([...home.faq.items])")
     for (const path of Object.values(SERVICE_PAGE_PATHS)) {
       const key = Object.entries(SERVICE_PAGE_PATHS).find(

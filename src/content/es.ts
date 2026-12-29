@@ -126,14 +126,12 @@ export const es: SiteContent = {
   },
   home: {
     hero: {
-      label: "Ai Labs · San Salvador",
       headline: "Menos trabajo manual en tu empresa. Más control.",
-      lead: "Diseñamos e implementamos automatizaciones y software a medida para empresas en El Salvador, y preparamos a tu equipo para operarlos sin depender de nosotros.",
+      lead: "Automatizaciones y software a medida en El Salvador.",
       primaryCta: {
         label: "Agendá un diagnóstico de 30 minutos",
         href: "/agendar",
       },
-      secondaryCta: { label: "Ver cómo trabajamos", href: "#metodo" },
     },
     ambassadors: {
       label: "Somos miembros de los programas de comunidad de",

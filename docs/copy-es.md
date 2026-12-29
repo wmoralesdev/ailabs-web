@@ -41,12 +41,13 @@ línea de tarjeta 120, respuesta 220, cinco preguntas por página.
 
 ### Hero
 
-- Eyebrow: "Ai Labs · San Salvador"
+La portada: el logo plano sobre arte líquido en video, con su propio menú.
+
+- Menú: "Servicios" → `#services`, "Eventos" → `/events`, "EN" → `/en`
 - H1: "Menos trabajo manual en tu empresa. Más control."
 - H1 alternativa: "Automatizá tu operación con IA y software a medida."
-- Lead: "Diseñamos e implementamos automatizaciones y software a medida para empresas en El Salvador, y preparamos a tu equipo para operarlos sin depender de nosotros."
-- CTA primario: "Agendá un diagnóstico de 30 minutos" → `/agendar`
-- CTA secundario: "Ver cómo trabajamos" → `#metodo`
+- Lead: "Automatizaciones y software a medida en El Salvador."
+- CTA: "Agendá un diagnóstico de 30 minutos" → `/agendar`
 
 ### Programas de comunidad
 

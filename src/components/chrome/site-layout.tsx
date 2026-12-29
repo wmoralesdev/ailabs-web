@@ -25,6 +25,12 @@ function SiteLayout() {
 
   return (
     <div className={chromeShellClassName}>
+      <a
+        href="#main"
+        className="btn sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:px-5"
+      >
+        {content.microcopy.skipToContent}
+      </a>
       <SiteHeader
         locale={locale}
         chrome={content.chrome}

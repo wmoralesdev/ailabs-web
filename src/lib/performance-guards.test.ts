@@ -104,6 +104,23 @@ describe("performance guards", () => {
     expect(photo).toContain('loading={priority ? "eager" : "lazy"}')
   })
 
+  it("keeps the cover's art light, and out of the way of the first paint", () => {
+    // A visit downloads one pair: wide or tall, AV1 or H.264.
+    const size = (name: string) => statSync(`src/assets/cover/${name}`).size
+    const pair = (kind: string) =>
+      size(`entrance${kind}.mp4`) + size(`loop${kind}.mp4`)
+    expect(pair("")).toBeLessThan(3.5 * 1024 * 1024)
+    expect(pair(".av1")).toBeLessThan(2.6 * 1024 * 1024)
+    expect(pair("-tall")).toBeLessThan(1.9 * 1024 * 1024)
+    expect(pair("-tall.av1")).toBeLessThan(1024 * 1024)
+    expect(size("still.webp")).toBeLessThan(100 * 1024)
+    // No source in the markup: the script picks the file, so nothing plays
+    // under reduced motion or with data saving on.
+    const cover = readFileSync("src/components/home/home-cover.tsx", "utf8")
+    expect(cover).not.toMatch(/<video[^>]*\ssrc=|autoPlay/)
+    expect(cover).toContain("startCover.toString()")
+  })
+
   it("keeps each carousel photo under 400 KB", () => {
     // Photos are resized to 1920px on the long edge before they are added.
     for (const path of walk("public/carousel")) {

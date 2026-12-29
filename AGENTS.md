@@ -104,7 +104,8 @@ owner has not confirmed.
   events). Service openings print the Ai Labs mark as halftone instead of a
   photo, and the booking page prints the chosen date. Photos are chosen by the owner. No generic robot,
   neon-brain, server-room or AI-gradient imagery; reuse `public/brand`
-  assets as they are. Event photos go up as the owner sends them; only
+  assets as they are. The liquid art of the home's cover is the owner's choice
+  and the only one of its kind. Event photos go up as the owner sends them; only
   selfies that came out mirrored are flipped back.
 
 ## Current application
@@ -122,8 +123,22 @@ owner has not confirmed.
   return Spanish, including to crawlers; `/es/*` 301s to the unprefixed
   path. Each page publishes reciprocal `hreflang` (`es`, `en`, `x-default`
   to Spanish) and a self-canonical.
-- The home (`/`) has six sections, in this order: Hero (headline, lead, two
-  CTAs beside the live halftone mark), Ambassadors (programs as halftone
+- The home's cover (`home-cover.tsx`, `home-cover.css`, `cover-motion.ts`) keeps
+  the look, the copy and the timing the owner approved on 2026-12-28: a dark
+  rounded panel, one screen tall, where liquid art pours in for three seconds
+  and then never stops, with a glass menu of its own (services, events,
+  language). The site's header stays out until the cover has left the screen
+  (`data-cover`). The logo is never glass or liquid: the art goes behind it.
+  The art is video made beforehand, an entrance and a loop that starts where
+  the entrance ends, each one wide and tall and in AV1 and H.264
+  (`src/assets/cover`), over a still for reduced motion, data saving, blocked
+  autoplay and no JavaScript. The server prints the source of `startCover` in
+  the page, so it starts with the first paint; its body cannot use anything
+  from outside. The halftone hero that was here (`HomeHero`) stays on
+  `/events`, `/community` and `/brand`, and is what this file calls the home
+  hero.
+- The home (`/`) has six sections, in this order: Cover (flat logo, headline,
+  lead and one CTA over the liquid art), Ambassadors (programs as halftone
   marks, "y trabajamos con" Claude, one sentence, one number), Offers (a
   bento of three text cells and pure-halftone cells, no photos), Method
   (three steps, `#metodo`), FAQ (five visible answers), Booking tile
@@ -310,7 +325,9 @@ Performance invariants for public pages (guarded by
   `HalftoneFigure`, `PrintCell`) that only draws on screen, while ink or the hero's story
   moves; marks and
   icons are inline SVG dots; photos are plain lazy `<img>`s. Only the Plus
-  Jakarta Sans Latin font is preloaded.
+  Jakarta Sans Latin font is preloaded. The cover's liquid is one pair of
+  videos per visit, at most 3.5 MB on a desktop and 1.9 MB on a phone, and none
+  under reduced motion or data saving.
 - New ambassador marks go in `assets/logos` as single-colour SVGs and
   `pnpm halftone:logos` regenerates `src/lib/logo-dots.ts`; Cursor and
   Cognition are still missing there. New photos are resized to 1920px on
@@ -320,7 +337,7 @@ Performance invariants for public pages (guarded by
 
 - `src/routes` — file-based routes, metadata and JSON-LD per page
 - `src/components/chrome` — header, footer, logo, theme, 404
-- `src/components/home` — hero, ambassadors, offers, method, FAQ, booking
+- `src/components/home` — cover, hero, ambassadors, offers, method, FAQ, booking
   tile, and `print-cell.tsx` (the pure-halftone cell)
 - `src/components/marketing/service-page.tsx` — the one service template
 - `src/components/events`, `src/components/campaign` — events index, the
@@ -337,6 +354,7 @@ Performance invariants for public pages (guarded by
 - `src/styles.css` — Tailwind theme, semantic tokens, dark theme, utilities
 - `public/brand`, `public/carousel`, `public/events/community`,
   `assets/logos` — approved visual assets
+- `src/assets/cover` — the videos, stills and grain of the home's cover
 - `docs` — the narrative map, the copy decks and the formats research
 
 ## UI implementation rules
@@ -346,8 +364,9 @@ Performance invariants for public pages (guarded by
   pictures of the event pages and the number on the 404 (all on
   `posterClassName`; the talk posters add three more fields), the lens
   over the few real photos, the icons and the ambassador marks. Photos stay
-  real photographs; never pre-print a whole photo as dots. The hero mark is the one place with
-  its own motion and has no resting dot grid.
+  real photographs; never pre-print a whole photo as dots. The hero mark and the
+  home's cover are the only places with their own motion; the mark has no
+  resting dot grid.
 - Shape rule: surfaces (cards, cells, photos, the booking tile) are rounded
   (`rounded-2xl`/`rounded-3xl`), inputs and menus small radii, buttons full
   pills. One button (`.btn`) and one text action (`.text-action`). Display
@@ -363,9 +382,10 @@ Performance invariants for public pages (guarded by
   `/agendar`) is at least one screen tall under the sticky header: the
   `.hero-screen` utility, `calc(100svh - var(--site-header-height))`, with
   its content centred. Never cap it, or the footer shows up under the fold.
+  The home's cover is `100svh`: there the header takes no room.
 - Keep responsive behavior deliberate: below `lg` the home hero stacks copy
-  over the mark; from `lg` it is a split. Mobile text and zoom grow
-  naturally.
+  over the mark; from `lg` it is a split. The cover follows the size of its own
+  panel (container queries). Mobile text and zoom grow naturally.
 - Keep effects restrained: transform and opacity for motion, nothing that
   competes with the copy.
 
@@ -383,10 +403,12 @@ Performance invariants for public pages (guarded by
 - Motion is editorial and driven by the visitor: the word-by-word hero
   entrance, pointer ink that trails and
   melts back, the photo lens on a spring, sections that rise in once
-  (`Reveal`), icons and marks that ripple under the pointer. Only the hero mark
-  moves on its own: its scattered dots settle into order once, with the
-  headline, a light gives them volume, then a signal crosses its nodes every
-  few seconds. Off screen it pauses; under reduced motion it stays still.
+  (`Reveal`), icons and marks that ripple under the pointer. Only two things
+  move on their own. The home's cover: its liquid pours in once, with the
+  words, and keeps flowing. The hero mark: its scattered dots settle into order
+  once, with the headline, a light gives them volume, then a signal crosses its
+  nodes every few seconds. Off screen both pause; under reduced motion both
+  stay still.
 - GSAP and `@gsap/react` own coordinated entrances; CSS owns small state
   changes; halftone canvases run their own frame loops. Register
   ScrollTrigger inside hooks, not at import. Never let two engines drive the

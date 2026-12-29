@@ -41,12 +41,13 @@ card line 120, answer 220, five questions per page.
 
 ### Hero
 
-- Eyebrow: "Ai Labs · San Salvador"
+The cover: the flat logo over liquid art on video, with a menu of its own.
+
+- Menú: "Services" → `#services`, "Events" → `/events`, "ES" → `/`
 - H1: "Less manual work in your company. More control."
 - H1 alternativa: "Automate your operations with AI and custom software."
-- Lead: "We design and implement automations and custom software for companies in El Salvador, and prepare your team to run them without depending on us."
-- CTA primario: "Book a 30-minute diagnostic" → `/agendar`
-- CTA secundario: "See how we work" → `#metodo`
+- Lead: "Automations and custom software in El Salvador."
+- CTA: "Book a 30-minute diagnostic" → `/agendar`
 
 ### Programas de comunidad
 

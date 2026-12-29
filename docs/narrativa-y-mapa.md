@@ -107,12 +107,15 @@ de la primera tarjeta.
   - C. "Software, automatización e IA para empresas en El Salvador." La más
     segura para SEO y la más floja como mensaje.
   - Recomendación: A en el hero, B como respaldo. Máximo 55 caracteres.
-- **Lead:** "Diseñamos e implementamos automatizaciones y software a medida para
-  empresas en El Salvador, y preparamos a tu equipo para operarlos sin depender
-  de nosotros." Máximo 160 caracteres.
-- **CTA primario:** "Agendá un diagnóstico de 30 minutos" → `/agendar`.
-- **CTA secundario:** "Ver cómo trabajamos" → `#metodo`.
-- **Visual:** la marca en halftone como hoy. Sin descargo, sin tercer párrafo.
+- **Lead:** "Automatizaciones y software a medida en El Salvador." Máximo 160
+  caracteres.
+- **CTA, uno solo:** "Agendá un diagnóstico de 30 minutos" → `/agendar`.
+- **Visual** (28 dic 2026, Walter: "dejala así y pasala al sitio"): una portada de
+  una pantalla con el logo plano sobre arte líquido oscuro en video, que entra
+  una vez y sigue en movimiento, y un menú de vidrio con Servicios, Eventos e
+  idioma. El logo nunca va de vidrio. El encabezado del sitio aparece cuando la
+  portada sale de la pantalla. Reemplaza a la marca en halftone, al lead largo y
+  al segundo botón. Sin descargo, sin tercer párrafo.
 
 ### 4.2 Programas de comunidad
 
