@@ -102,6 +102,34 @@ describe("cover motion", () => {
     expect(startCover(root)).toBe(stop)
   })
 
+  it("lets the videos go once the live liquid is over them", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const room = vi.fn()
+    const root = cover()
+    const art = root.querySelector<HTMLElement>(".cover-art")!
+    art.addEventListener("room", room)
+    startCover(root)
+    const entrance = video("entrance")
+    await vi.waitFor(() => expect(entrance.hasAttribute("src")).toBe(true))
+    expect(room).not.toHaveBeenCalled()
+    Object.defineProperty(entrance, "currentTime", { value: 3.2 })
+    entrance.dispatchEvent(new Event("playing"))
+    expect(room).toHaveBeenCalledOnce()
+
+    art.dataset.liquid = ""
+    art.dispatchEvent(new Event("liquid"))
+    expect(video("loop").hasAttribute("src")).toBe(true)
+    vi.advanceTimersByTime(900)
+    expect(video("loop").hasAttribute("src")).toBe(false)
+    expect(entrance.hasAttribute("src")).toBe(false)
+
+    // It could not keep up: the loop comes back.
+    delete art.dataset.liquid
+    art.dispatchEvent(new Event("liquid"))
+    expect(video("loop").getAttribute("src")).toBe("loop.mp4")
+    vi.useRealTimers()
+  })
+
   it("takes the tall videos on a phone", async () => {
     queries["(max-aspect-ratio: 3/4)"] = true
     startCover(cover())
