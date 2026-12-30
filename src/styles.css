@@ -642,16 +642,3 @@
     transform: none !important;
   }
 }
-
-/* The /wrapped loading line pulses; GSAP owns the stories' motion. */
-@keyframes recap-pending {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .recap-pending {
-    animation: recap-pending 1.6s ease-in-out infinite;
-  }
-}

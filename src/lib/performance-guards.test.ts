@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process"
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 
@@ -44,50 +43,30 @@ describe("performance guards", () => {
     expect(importers).toEqual([])
   })
 
-  it("keeps auth and the database scoped to /wrapped: no payment client", () => {
+  it("persists nothing: no auth, database or payment client", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
       scripts: Record<string, string>
     }
     const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
-    // Clerk and Neon back the signed-in /wrapped only; the rest of the site
-    // persists nothing. No ORM, other driver or payment client may come back.
     expect(
-      names.filter((name) => /prisma|^pg$|^postgres$|wompi/.test(name))
+      names.filter((name) =>
+        /clerk|neon|prisma|^pg$|^postgres$|wompi/.test(name)
+      )
     ).toEqual([])
-    expect(names.filter((name) => /neon/.test(name))).toEqual([
-      "@neondatabase/serverless",
-    ])
     expect(pkg.scripts.build).toBe("vite build")
     expect(pkg.scripts.postinstall).toBeUndefined()
-    // ClerkProvider must stay out of the root document so public pages do
-    // not ship clerk-js; it wraps only the wrapped routes.
     const root = readFileSync("src/routes/__root.tsx", "utf8")
-    expect(root).not.toContain("ClerkProvider")
     expect(root).not.toContain("Toaster")
-    const start = readFileSync("src/start.ts", "utf8")
-    expect(start).toContain("clerkMiddleware()")
-    // /wrapped reads Neon at request time; community emails never ship in
-    // the repository or the bundle.
-    expect(existsSync("src/server/data/recap.json")).toBe(false)
-    const gitignore = readFileSync(".gitignore", "utf8")
-    expect(gitignore).toContain(".recap/")
-    const neonUsers = execSync(
-      "git grep -l --untracked @neondatabase/serverless -- src ':!*.test.ts'",
-      { encoding: "utf8" }
-    )
-      .trim()
-      .split("\n")
-    expect(neonUsers).toEqual(["src/server/recap.ts"])
-    // /wrapped is behind a feature flag on both locales; /recap is gone.
-    expect(existsSync("src/routes/_site/recap.tsx")).toBe(false)
-    expect(existsSync("src/routes/en/recap.tsx")).toBe(false)
+    // The community recaps are retired and 301 to /events.
     for (const route of [
+      "src/routes/_site/recap.tsx",
+      "src/routes/en/recap.tsx",
       "src/routes/_site/wrapped.tsx",
       "src/routes/en/wrapped.tsx",
     ]) {
-      expect(readFileSync(route, "utf8")).toContain("isRecapEnabled()")
+      expect(existsSync(route)).toBe(false)
     }
   })
 

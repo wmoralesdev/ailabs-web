@@ -22,7 +22,6 @@ import { Route as SiteCommunityRouteImport } from './routes/_site/community'
 import { Route as SiteConsultoriaDeIaElSalvadorRouteImport } from './routes/_site/consultoria-de-ia-el-salvador'
 import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
-import { Route as SiteWrappedRouteImport } from './routes/_site/wrapped'
 import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as EnSplatRouteImport } from './routes/en/$'
 import { Route as EnAgendarRouteImport } from './routes/en/agendar'
@@ -33,7 +32,6 @@ import { Route as EnCommunityRouteImport } from './routes/en/community'
 import { Route as EnConsultoriaDeIaElSalvadorRouteImport } from './routes/en/consultoria-de-ia-el-salvador'
 import { Route as EnPrivacyRouteImport } from './routes/en/privacy'
 import { Route as EnTermsRouteImport } from './routes/en/terms'
-import { Route as EnWrappedRouteImport } from './routes/en/wrapped'
 import { Route as SiteLocaleIndexRouteImport } from './routes/_site/$locale/index'
 import { Route as SiteLocaleSplatRouteImport } from './routes/_site/$locale/$'
 import { Route as SiteEventsIndexRouteImport } from './routes/_site/events/index'
@@ -108,11 +106,6 @@ const SiteTermsRoute = SiteTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => SiteRoute,
 } as any)
-const SiteWrappedRoute = SiteWrappedRouteImport.update({
-  id: '/wrapped',
-  path: '/wrapped',
-  getParentRoute: () => SiteRoute,
-} as any)
 const EnIndexRoute = EnIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -166,11 +159,6 @@ const EnTermsRoute = EnTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => EnRoute,
 } as any)
-const EnWrappedRoute = EnWrappedRouteImport.update({
-  id: '/wrapped',
-  path: '/wrapped',
-  getParentRoute: () => EnRoute,
-} as any)
 const SiteLocaleIndexRoute = SiteLocaleIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -215,7 +203,6 @@ export interface FileRoutesByFullPath {
   '/consultoria-de-ia-el-salvador': typeof SiteConsultoriaDeIaElSalvadorRoute
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
-  '/wrapped': typeof SiteWrappedRoute
   '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
@@ -225,7 +212,6 @@ export interface FileRoutesByFullPath {
   '/en/consultoria-de-ia-el-salvador': typeof EnConsultoriaDeIaElSalvadorRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
-  '/en/wrapped': typeof EnWrappedRoute
   '/en/': typeof EnIndexRoute
   '/$locale/$': typeof SiteLocaleSplatRoute
   '/events/$slug': typeof SiteEventsSlugRoute
@@ -244,7 +230,6 @@ export interface FileRoutesByTo {
   '/consultoria-de-ia-el-salvador': typeof SiteConsultoriaDeIaElSalvadorRoute
   '/privacy': typeof SitePrivacyRoute
   '/terms': typeof SiteTermsRoute
-  '/wrapped': typeof SiteWrappedRoute
   '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
@@ -254,7 +239,6 @@ export interface FileRoutesByTo {
   '/en/consultoria-de-ia-el-salvador': typeof EnConsultoriaDeIaElSalvadorRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
-  '/en/wrapped': typeof EnWrappedRoute
   '/': typeof SiteIndexRoute
   '/en': typeof EnIndexRoute
   '/$locale/$': typeof SiteLocaleSplatRoute
@@ -278,7 +262,6 @@ export interface FileRoutesById {
   '/_site/consultoria-de-ia-el-salvador': typeof SiteConsultoriaDeIaElSalvadorRoute
   '/_site/privacy': typeof SitePrivacyRoute
   '/_site/terms': typeof SiteTermsRoute
-  '/_site/wrapped': typeof SiteWrappedRoute
   '/en/$': typeof EnSplatRoute
   '/en/agendar': typeof EnAgendarRoute
   '/en/automatizacion-ia-el-salvador': typeof EnAutomatizacionIaElSalvadorRoute
@@ -288,7 +271,6 @@ export interface FileRoutesById {
   '/en/consultoria-de-ia-el-salvador': typeof EnConsultoriaDeIaElSalvadorRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/terms': typeof EnTermsRoute
-  '/en/wrapped': typeof EnWrappedRoute
   '/_site/': typeof SiteIndexRoute
   '/en/': typeof EnIndexRoute
   '/_site/$locale/$': typeof SiteLocaleSplatRoute
@@ -313,7 +295,6 @@ export interface FileRouteTypes {
     | '/consultoria-de-ia-el-salvador'
     | '/privacy'
     | '/terms'
-    | '/wrapped'
     | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
@@ -323,7 +304,6 @@ export interface FileRouteTypes {
     | '/en/consultoria-de-ia-el-salvador'
     | '/en/privacy'
     | '/en/terms'
-    | '/en/wrapped'
     | '/en/'
     | '/$locale/$'
     | '/events/$slug'
@@ -342,7 +322,6 @@ export interface FileRouteTypes {
     | '/consultoria-de-ia-el-salvador'
     | '/privacy'
     | '/terms'
-    | '/wrapped'
     | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
@@ -352,7 +331,6 @@ export interface FileRouteTypes {
     | '/en/consultoria-de-ia-el-salvador'
     | '/en/privacy'
     | '/en/terms'
-    | '/en/wrapped'
     | '/'
     | '/en'
     | '/$locale/$'
@@ -375,7 +353,6 @@ export interface FileRouteTypes {
     | '/_site/consultoria-de-ia-el-salvador'
     | '/_site/privacy'
     | '/_site/terms'
-    | '/_site/wrapped'
     | '/en/$'
     | '/en/agendar'
     | '/en/automatizacion-ia-el-salvador'
@@ -385,7 +362,6 @@ export interface FileRouteTypes {
     | '/en/consultoria-de-ia-el-salvador'
     | '/en/privacy'
     | '/en/terms'
-    | '/en/wrapped'
     | '/_site/'
     | '/en/'
     | '/_site/$locale/$'
@@ -495,13 +471,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteTermsRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/_site/wrapped': {
-      id: '/_site/wrapped'
-      path: '/wrapped'
-      fullPath: '/wrapped'
-      preLoaderRoute: typeof SiteWrappedRouteImport
-      parentRoute: typeof SiteRoute
-    }
     '/en/': {
       id: '/en/'
       path: '/'
@@ -570,13 +539,6 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/en/terms'
       preLoaderRoute: typeof EnTermsRouteImport
-      parentRoute: typeof EnRoute
-    }
-    '/en/wrapped': {
-      id: '/en/wrapped'
-      path: '/wrapped'
-      fullPath: '/en/wrapped'
-      preLoaderRoute: typeof EnWrappedRouteImport
       parentRoute: typeof EnRoute
     }
     '/_site/$locale/': {
@@ -648,7 +610,6 @@ interface SiteRouteChildren {
   SiteConsultoriaDeIaElSalvadorRoute: typeof SiteConsultoriaDeIaElSalvadorRoute
   SitePrivacyRoute: typeof SitePrivacyRoute
   SiteTermsRoute: typeof SiteTermsRoute
-  SiteWrappedRoute: typeof SiteWrappedRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteEventsSlugRoute: typeof SiteEventsSlugRoute
   SiteEventsIndexRoute: typeof SiteEventsIndexRoute
@@ -664,7 +625,6 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteConsultoriaDeIaElSalvadorRoute: SiteConsultoriaDeIaElSalvadorRoute,
   SitePrivacyRoute: SitePrivacyRoute,
   SiteTermsRoute: SiteTermsRoute,
-  SiteWrappedRoute: SiteWrappedRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteEventsSlugRoute: SiteEventsSlugRoute,
   SiteEventsIndexRoute: SiteEventsIndexRoute,
@@ -682,7 +642,6 @@ interface EnRouteChildren {
   EnConsultoriaDeIaElSalvadorRoute: typeof EnConsultoriaDeIaElSalvadorRoute
   EnPrivacyRoute: typeof EnPrivacyRoute
   EnTermsRoute: typeof EnTermsRoute
-  EnWrappedRoute: typeof EnWrappedRoute
   EnIndexRoute: typeof EnIndexRoute
   EnEventsSlugRoute: typeof EnEventsSlugRoute
   EnEventsIndexRoute: typeof EnEventsIndexRoute
@@ -698,7 +657,6 @@ const EnRouteChildren: EnRouteChildren = {
   EnConsultoriaDeIaElSalvadorRoute: EnConsultoriaDeIaElSalvadorRoute,
   EnPrivacyRoute: EnPrivacyRoute,
   EnTermsRoute: EnTermsRoute,
-  EnWrappedRoute: EnWrappedRoute,
   EnIndexRoute: EnIndexRoute,
   EnEventsSlugRoute: EnEventsSlugRoute,
   EnEventsIndexRoute: EnEventsIndexRoute,
