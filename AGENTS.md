@@ -101,11 +101,12 @@ owner has not confirmed.
 - FAQ answers stay visible on the page and are the same text as the
   `FAQPage` JSON-LD and the `llms.txt` FAQ.
 - Imagery: real Ai Labs photos only where people are the point (training,
-  events). Service openings print the Ai Labs mark as halftone instead of a
-  photo, and the booking page prints the chosen date. Photos are chosen by the owner. No generic robot,
+  events). Every opening stands on the liquid art of the cover, and the
+  booking page prints the chosen date. Photos are chosen by the owner. No generic robot,
   neon-brain, server-room or AI-gradient imagery; reuse `public/brand`
   assets as they are. The liquid art of the home's cover is the owner's choice
-  and the only one of its kind. Event photos go up as the owner sends them; only
+  and the only one of its kind; the other pages open on the same art, already
+  poured (asked for on 2026-12-29). Event photos go up as the owner sends them; only
   selfies that came out mirrored are flipped back.
 
 ## Current application
@@ -147,9 +148,20 @@ owner has not confirmed.
   the cover back to the video when it cannot keep up. Phones, reduced motion,
   data saving and browsers without WebGL 2 keep the video or the still. Its
   shader and its numbers are the ones the videos were rendered with: change one
-  and render the other. The halftone hero that was here (`HomeHero`) stays on
-  `/events`, `/community` and `/brand`, and is what this file calls the home
-  hero.
+  and render the other.
+- Every other page opens on the page cover (`page-cover.tsx`,
+  `page-cover.css`, the owner asked for it on 2026-12-29): the home's panel
+  and art (`cover-art.tsx`), the whole first screen. The navigation is one:
+  every cover carries the small white lockup (the way home; only the mark on
+  a phone) and the same glass menu (`cover-menu.tsx`: services, events,
+  language), and the site's header comes down once the cover has left the
+  screen, as on the home. Its art opens already poured (`data-settled`: the loop over the
+  still, no entrance and no live WebGL). The words sit at the bottom left: an
+  eyebrow, the H1 as the display line entering word by word (CSS), the lead,
+  white buttons and whatever the page adds; a photo or a figure may stand
+  beside them (`aside`). `HomeHero` is that cover with the props of the old
+  halftone hero, for `/events`, `/community` and `/brand`, and is what this
+  file calls the home hero.
 - The home (`/`) has six sections, in this order: Cover (flat logo, headline,
   lead and one CTA over the liquid art), Ambassadors (programs as halftone
   marks, "y trabajamos con" Claude, one sentence, one number), Offers (a
@@ -157,10 +169,8 @@ owner has not confirmed.
   (three steps, `#metodo`), FAQ (five visible answers), Booking tile
   (`/agendar`). No problem section, no team block, no photo bands.
 - The three service pages share `src/components/marketing/service-page.tsx`
-  and the `servicePages` content: an opening built like the home hero
-  (eyebrow, H1 entering word by word, lead, CTA; beside them the
-  real photo on training, the live halftone mark with its story on the other
-  two), who it is for and not for, what it includes
+  and the `servicePages` content: the page cover (eyebrow, H1 entering word
+  by word, lead, CTA; the real photo beside them on training), who it is for and not for, what it includes
   (the formats on training), how it works in three steps, an optional real
   example, five FAQs whose first answer is the definition, booking and the
   two related pages plus events. Paths and ids are `src/lib/service-pages.ts`.
@@ -172,8 +182,9 @@ owner has not confirmed.
   beside the list instead (`event-highlights.tsx`).
 - `/events/<slug>` tells how one finished event went, only for the ones that
   drew the most people or left results to show; the rest stay on Luma. One
-  template (`src/components/events/event-page.tsx`): the opening, with the
-  event's figure printed as live halftone under its first photo; what happened
+  template (`src/components/events/event-page.tsx`): the page cover with the
+  event's facts under the lead and, beside them, its first photo over the
+  event's figure printed as live halftone; what happened
   in three tiles, each a photo or a print on the lilac poster, and the photos
   left over; the `ledger`, each kind in its own form (talks as a wall of
   posters, finalists as a podium, the editions of a series with a photo of
@@ -193,17 +204,24 @@ owner has not confirmed.
   (`COMMUNITY_WHATSAPP_URL`) as the primary button, "Ver eventos" beside it
   and the approval note under them. Nothing else on the page, and it is not
   in the header. The community search aliases 301 there.
-- `/agendar` is the booking page, and the booker is the whole of it. From
-  `lg` it is one screen: at the left the H1 entering word by word, the lead,
-  and four weeks of days beside the times of the chosen one, grouped in
-  morning, afternoon and evening; at the right a sticky lilac poster as tall
-  as the screen with that day's number printed as live halftone
-  (`HalftoneFigure`), the weekday, the month and the event's facts. The
+- `/agendar` is the booking page, and the booker is the whole of it, inside
+  the cover (`booking-cover.tsx`, `booker.css`): the same panel, art, lockup
+  and glass menu as the page covers, the header hidden while it is on screen.
+  From `lg` it is one screen: at the left the H1 entering word by word (CSS)
+  and the lead in white on the panel, and on a sheet of the menu's glass
+  (solid under reduced transparency) four weeks of days beside the times of
+  the chosen one, grouped in morning, afternoon and evening, the choices in
+  the cover's white; at the right a sticky lilac poster as tall as the panel,
+  light lilac in both themes because the panel does not change, with that
+  day's number printed as live halftone (`HalftoneFigure`), the weekday, the
+  month and the event's facts. The booker carries `.dark`, so its fields read
+  the dark tokens in both themes. The
   calendar rolls by weeks, not months: it opens on the first week with times,
   runs Monday to Friday and adds the weekend only when a time falls on it.
   Picking a time goes straight to the form (problems are named under each
   field); the poster stays as the summary and prints a tick on the
-  confirmation before going back to the date. Below `lg` the poster is a band
+  confirmation before going back to the date; the form's fields sit on the
+  glass and the confirmation is in white on the panel. Below `lg` the poster is a band
   between the lead and the days (the times beside them from `md`; a phone
   shows three weeks over them), and leads the form and the confirmation. There is no eyebrow, no
   list of steps and no 12/24 hour switch.
@@ -263,11 +281,12 @@ Performance invariants for public pages (guarded by
 - WebGL only in the home's cover (`cover-liquid.ts`, some 140 KB of Three.js
   loaded on demand, never imported statically). Live halftone is 2D canvas
   (`HalftoneCanvas`, `HalftoneLens`, `HalftoneFigure`, `PrintCell`) that only
-  draws on screen, while ink or the hero's story moves; marks and icons are
+  draws on screen, while ink moves; marks and icons are
   inline SVG dots; photos are plain lazy `<img>`s. Only the Plus Jakarta Sans
   Latin font is preloaded. The cover's art is one pair of videos per visit, at
   most 3.5 MB on a desktop and 1.9 MB on a phone, and none under reduced
-  motion or data saving.
+  motion or data saving; the page covers ask only for the same loop, which
+  the browser keeps between pages.
 - New ambassador marks go in `assets/logos` as single-colour SVGs and
   `pnpm halftone:logos` regenerates `src/lib/logo-dots.ts`; Cursor and
   Cognition are still missing there. New photos are resized to 1920px on
@@ -296,14 +315,13 @@ Performance invariants for public pages (guarded by
 
 ## UI implementation rules
 
-- Halftone is the accent: the live mark in the heroes, the pure-halftone
+- Halftone is the accent: the pure-halftone
   cells of the bento, the date on the poster of `/agendar`, the figures and
   pictures of the event pages and the number on the 404 (all on
   `posterClassName`; the talk posters add three more fields), the lens
   over the few real photos, the icons and the ambassador marks. Photos stay
-  real photographs; never pre-print a whole photo as dots. The hero mark and the
-  home's cover are the only places with their own motion; the mark has no
-  resting dot grid.
+  real photographs; never pre-print a whole photo as dots. The covers' art is
+  the only thing with motion of its own.
 - Shape rule: surfaces (cards, cells, photos, the booking tile) are rounded
   (`rounded-2xl`/`rounded-3xl`), inputs and menus small radii, buttons full
   pills. One button (`.btn`) and one text action (`.text-action`). Display
@@ -315,14 +333,13 @@ Performance invariants for public pages (guarded by
   Use semantic classes and existing variables; no parallel palette.
 - Preserve light, dark and system theme behavior.
 - Use Hugeicons for interface icons; never emoji as icons.
-- Every hero (the home hero and its reuses, the service openings,
-  `/agendar`) is at least one screen tall under the sticky header: the
-  `.hero-screen` utility, `calc(100svh - var(--site-header-height))`, with
-  its content centred. Never cap it, or the footer shows up under the fold.
-  The home's cover is `100svh`: there the header takes no room.
-- Keep responsive behavior deliberate: below `lg` the home hero stacks copy
-  over the mark; from `lg` it is a split. The cover follows the size of its own
-  panel (container queries). Mobile text and zoom grow naturally.
+- Every hero is at least one screen tall. The covers (the home's, the page
+  covers, `/agendar`) are `100svh`, because the header takes no room over
+  them; anything else uses `.hero-screen`, under the sticky header. Never cap
+  it, or the footer shows up under the fold.
+- Keep responsive behavior deliberate: the covers follow the size of their own
+  panel (container queries); a page cover stacks its `aside` under the words
+  until the panel is 60rem wide. Mobile text and zoom grow naturally.
 - Keep effects restrained: transform and opacity for motion, nothing that
   competes with the copy.
 
@@ -340,12 +357,10 @@ Performance invariants for public pages (guarded by
 - Motion is editorial and driven by the visitor: the word-by-word hero
   entrance, pointer ink that trails and
   melts back, the photo lens on a spring, sections that rise in once
-  (`Reveal`), icons and marks that ripple under the pointer. Only two things
-  move on their own. The home's cover: its liquid pours in once, with the
-  words, and keeps flowing. The hero mark: its scattered dots settle into order
-  once, with the headline, a light gives them volume, then a signal crosses its
-  nodes every few seconds. Off screen both pause; under reduced motion both
-  stay still.
+  (`Reveal`), icons and marks that ripple under the pointer. Only the covers'
+  art moves on its own: on the home the liquid pours in once, with the words,
+  and keeps flowing; on the other pages it is already flowing. Off screen it
+  pauses; under reduced motion it stays still.
 - GSAP and `@gsap/react` own coordinated entrances; CSS owns small state
   changes; halftone canvases run their own frame loops. Register
   ScrollTrigger inside hooks, not at import. Never let two engines drive the

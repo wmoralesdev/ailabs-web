@@ -106,8 +106,18 @@ describe("performance guards", () => {
     // No source in the markup: the script picks the file, so nothing plays
     // under reduced motion or with data saving on.
     const cover = readFileSync("src/components/home/home-cover.tsx", "utf8")
-    expect(cover).not.toMatch(/<video[^>]*\ssrc=|autoPlay/)
+    const art = readFileSync("src/components/home/cover-art.tsx", "utf8")
+    expect(art).not.toMatch(/<video[^>]*\ssrc=|autoPlay/)
     expect(cover).toContain("startCover.toString()")
+    const page = readFileSync("src/components/home/page-cover.tsx", "utf8")
+    expect(page).toContain("startCover.toString()")
+    expect(page).not.toMatch(/cover-liquid/)
+    const booking = readFileSync(
+      "src/components/campaign/booking-cover.tsx",
+      "utf8"
+    )
+    expect(booking).toContain("startCover.toString()")
+    expect(booking).not.toMatch(/cover-liquid/)
   })
 
   it("keeps each carousel photo under 400 KB", () => {

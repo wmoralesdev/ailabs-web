@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import type { CSSProperties } from "react"
 
 import { HalftoneFigure } from "@/components/halftone/halftone-figure"
 import { posterClassName } from "@/components/home/home-styles"
@@ -25,7 +26,8 @@ type BookingPosterProps = {
  * The appointment as a poster: the day of the month printed as live halftone
  * between its weekday and its month. It follows every choice, stays as the
  * summary beside the form and prints a tick when the booking is made. Below
- * `lg` it is a band, smaller over the form.
+ * `lg` it is a band, smaller over the form. On the cover's dark panel it is
+ * the one bright thing, the same lilac in both themes (`booker.css`).
  */
 function BookingPoster({
   locale,
@@ -53,12 +55,13 @@ function BookingPoster({
 
   return (
     <div
-      data-home-entrance
+      style={{ "--i": 3 } as CSSProperties}
       data-halftone-surface
       className={cn(
         posterClassName,
-        "relative grid grid-rows-[auto_auto_1fr] gap-x-4 gap-y-0.5 px-5 py-4",
-        "lg:sticky lg:top-[calc(var(--site-header-height)+0.25rem)] lg:col-start-2 lg:row-span-full lg:row-start-1 lg:flex lg:h-[calc(100svh-var(--site-header-height)-1.5rem)] lg:flex-col lg:gap-4 lg:self-start lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
+        "booking-poster page-cover-in relative grid grid-rows-[auto_auto_1fr] gap-x-4 gap-y-0.5 px-5 py-4",
+        // Sticky and as tall as the panel from `lg`: `booker.css`.
+        "lg:col-start-2 lg:row-span-full lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:self-start lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
         step === "pick" && "min-h-35 grid-cols-[minmax(0,1fr)_50%] md:min-h-56",
         step === "form" &&
           "min-h-29 grid-cols-[minmax(0,1fr)_38%] max-lg:order-first",

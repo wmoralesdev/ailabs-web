@@ -20,6 +20,17 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  ScriptOnce: () => null,
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select({
+      location: { pathname: "/", searchStr: "", hash: "" },
+      matches: [],
+    }),
+}))
+
+// The cover's art needs a browser: matchMedia, video, observers.
+vi.mock("@/components/home/cover-motion", () => ({
+  startCover: () => () => {},
 }))
 
 vi.mock("@/components/halftone/halftone-canvas", () => ({

@@ -3,7 +3,11 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, useSearch } from "@tanstack/react-router"
 
 import { Booker } from "@/components/campaign/booker"
-import { Eyebrow } from "@/components/ui/eyebrow"
+import {
+  BookingCover,
+  BookingWords,
+  coverStep,
+} from "@/components/campaign/booking-cover"
 import {
   BOOKING_CAL_LINK,
   BOOKING_PAGE_PATH,
@@ -51,12 +55,13 @@ function WhatsAppMark({ className }: { className?: string }) {
 }
 
 /**
- * Booking page: our booker over the cal.com event, one screen from `lg` with
- * the title, the days and the times at the left and the chosen day printed as
- * a poster at the right. A service page arrives with `?tema=` and the topic
- * question comes preselected. While
- * `BOOKING_CAL_LINK` is empty the page says the calendar is about to open,
- * and the WhatsApp link appears only once a business number exists.
+ * Booking page: the home's cover with our booker inside it, over the cal.com
+ * event. From `lg` it is one screen: the title, the days and the times at the
+ * left on the dark liquid panel, and the chosen day printed as a lilac poster
+ * at the right. A service page arrives with `?tema=` and the topic question
+ * comes preselected. While `BOOKING_CAL_LINK` is empty the same cover says the
+ * calendar is about to open, and the WhatsApp link appears only once a
+ * business number exists.
  */
 export function BookingPage() {
   const { locale, content } = useLocaleContext()
@@ -82,7 +87,7 @@ export function BookingPage() {
 
   if (BOOKING_CAL_LINK) {
     return (
-      <div className="bg-background text-foreground">
+      <BookingCover>
         <Booker
           calLink={BOOKING_CAL_LINK}
           topic={tema}
@@ -100,39 +105,40 @@ export function BookingPage() {
             ) : null
           }
         />
-      </div>
+      </BookingCover>
     )
   }
 
   return (
-    <section className="hero-screen flex flex-col bg-background text-foreground">
-      <div className="page-gutter mx-auto flex w-full max-w-[65rem] flex-1 flex-col gap-8 py-8 lg:py-10">
-        <div className="my-auto flex flex-col gap-8">
-          <header className="flex flex-col items-start gap-3">
-            <Eyebrow>{booking.label}</Eyebrow>
-            <h1 className="display text-3xl text-balance sm:text-4xl md:text-5xl">
-              {booking.headline}
-            </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-              {booking.body}
-            </p>
-          </header>
-          <p className="rounded-2xl border border-border bg-surface px-5 py-4 text-small text-muted-foreground">
+    <BookingCover>
+      <section
+        aria-labelledby="booking-title"
+        className="booking-body dark flex w-full flex-1 flex-col justify-end gap-8 text-foreground"
+      >
+        <BookingWords
+          id="booking-title"
+          headline={booking.headline}
+          lead={booking.body}
+          className="max-w-[46rem]"
+        />
+        <div
+          className="booking-glass page-cover-in flex max-w-[46rem] flex-col gap-3"
+          style={coverStep(booking.headline.split(" ").length + 2)}
+        >
+          <p className="text-small text-muted-foreground">
             {booking.embedPending}
           </p>
           {whatsapp ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-small font-semibold text-muted-foreground">
-                {booking.altTitle}
-              </p>
+            <>
+              <p className="text-small font-semibold">{booking.altTitle}</p>
               {whatsapp}
               <p className="text-small text-muted-foreground">
                 {booking.whatsappHint}
               </p>
-            </div>
+            </>
           ) : null}
         </div>
-      </div>
-    </section>
+      </section>
+    </BookingCover>
   )
 }

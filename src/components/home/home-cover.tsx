@@ -4,28 +4,13 @@ import { Calendar03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, ScriptOnce } from "@tanstack/react-router"
 
-import entranceTallAv1 from "@/assets/cover/entrance-tall.av1.mp4"
-import entranceTall from "@/assets/cover/entrance-tall.mp4"
-import entranceWideAv1 from "@/assets/cover/entrance.av1.mp4"
-import entranceWide from "@/assets/cover/entrance.mp4"
-import loopTallAv1 from "@/assets/cover/loop-tall.av1.mp4"
-import loopTall from "@/assets/cover/loop-tall.mp4"
-import loopWideAv1 from "@/assets/cover/loop.av1.mp4"
-import loopWide from "@/assets/cover/loop.mp4"
-import stillTall from "@/assets/cover/still-tall.webp"
-import stillWide from "@/assets/cover/still.webp"
-import { getChromeNavItems } from "@/components/chrome/chrome-nav-items"
+import { CoverArt } from "@/components/home/cover-art"
+import { CoverMenu } from "@/components/home/cover-menu"
 import { startCover } from "@/components/home/cover-motion"
 import type { Locale, SiteContent } from "@/content"
 import { alternatePath, localizedPath } from "@/lib/locale-path"
 
 import "./home-cover.css"
-
-/**
- * What React knows of the lens, which the script draws. One object for every
- * render: a new one would make React empty the lens each time.
- */
-const LENS = { __html: "" }
 
 /** The place in the entrance, for the delays of `home-cover.css`. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties
@@ -112,8 +97,6 @@ function HomeCover({ locale, content }: HomeCoverProps) {
   useEffect(() => (root.current ? hurryCta(root.current) : undefined), [])
 
   const { hero } = content.home
-  const { chrome, microcopy } = content
-  const nav = getChromeNavItems(chrome.nav, locale)
   const alternate = alternatePath(localizedPath(locale))
 
   return (
@@ -125,61 +108,15 @@ function HomeCover({ locale, content }: HomeCoverProps) {
       suppressHydrationWarning
     >
       <div className="cover-panel">
-        <div className="cover-art" aria-hidden="true" suppressHydrationWarning>
-          <picture>
-            <source media="(max-aspect-ratio: 3/4)" srcSet={stillTall} />
-            <img src={stillWide} alt="" />
-          </picture>
-          <video
-            className="cover-loop"
-            data-wide={loopWide}
-            data-wide-av1={loopWideAv1}
-            data-tall={loopTall}
-            data-tall-av1={loopTallAv1}
-            muted
-            loop
-            playsInline
-            disablePictureInPicture
-            tabIndex={-1}
-            suppressHydrationWarning
-          />
-          <video
-            className="cover-entrance"
-            data-wide={entranceWide}
-            data-wide-av1={entranceWideAv1}
-            data-tall={entranceTall}
-            data-tall-av1={entranceTallAv1}
-            muted
-            playsInline
-            disablePictureInPicture
-            tabIndex={-1}
-            suppressHydrationWarning
-          />
-        </div>
+        <CoverArt />
 
-        <nav className="cover-menu" aria-label={microcopy.primaryNavigation}>
-          <div className="cover-glass" suppressHydrationWarning />
-          <svg
-            className="cover-lens"
-            aria-hidden="true"
-            dangerouslySetInnerHTML={LENS}
-            suppressHydrationWarning
-          />
-          <a href="#services" style={step(0)}>
-            {nav.services.label}
-          </a>
-          <Link to={nav.events.to as never} style={step(1)}>
-            {nav.events.label}
-          </Link>
-          <a
-            href={alternate.path}
-            hrefLang={alternate.locale}
-            lang={alternate.locale}
-            style={step(2)}
-          >
-            {microcopy.languageSwitch}
-          </a>
-        </nav>
+        <CoverMenu
+          locale={locale}
+          content={content}
+          servicesHref="#services"
+          languageHref={alternate.path}
+          languageLocale={alternate.locale}
+        />
 
         <div className="cover-words">
           <div>

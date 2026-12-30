@@ -31,8 +31,9 @@ export function startCover(cover: Cover): () => void {
   const art = cover.querySelector<HTMLElement>(".cover-art")!
   const loop = cover.querySelector<HTMLVideoElement>(".cover-loop")!
   const entrance = cover.querySelector<HTMLVideoElement>(".cover-entrance")!
-  const glass = cover.querySelector<HTMLElement>(".cover-glass")!
-  const lens = cover.querySelector<SVGElement>(".cover-lens")!
+  // Not every cover need carry the glass menu, so these may be missing.
+  const glass = cover.querySelector<HTMLElement>(".cover-glass")
+  const lens = cover.querySelector<SVGElement>(".cover-lens")
   const { connection, userAgentData } = navigator as Navigator & {
     connection?: { saveData?: boolean }
     userAgentData?: { brands: Array<{ brand: string }> }
@@ -118,6 +119,11 @@ export function startCover(cover: Cover): () => void {
       av1 = false
     }
     if (signal.aborted) return
+    // The pages' covers open on the loop: the art pours in only on the home.
+    if ("settled" in art.dataset) {
+      settle()
+      return
+    }
     late = window.setTimeout(settle, PATIENCE)
     entrance.src = file(entrance)
     entrance.play().catch(settle)
@@ -216,7 +222,11 @@ export function startCover(cover: Cover): () => void {
 
   // The menu bends what passes behind it. Only Chromium takes an SVG filter as
   // a backdrop; the others keep the frosted glass of the CSS.
-  if (userAgentData?.brands.some(({ brand }) => brand === "Chromium")) {
+  if (
+    glass &&
+    lens &&
+    userAgentData?.brands.some(({ brand }) => brand === "Chromium")
+  ) {
     let drawn = 0
 
     // Where the light goes at each point: two round ends and a straight piece

@@ -1,4 +1,3 @@
-import { Fragment, useRef } from "react"
 import { Link } from "@tanstack/react-router"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
@@ -6,14 +5,12 @@ import { ArrowRight01Icon } from "@hugeicons/core-free-icons"
 import type { ServicePagesContent } from "@/content"
 import { EVENT_PHOTOS } from "@/content/event-photos"
 import { BOOKING_PAGE_PATH, SERVICE_BOOKING_TOPIC } from "@/content/booking"
-import { HalftoneCanvas } from "@/components/halftone/halftone-canvas"
 import { HalftoneIcon } from "@/components/halftone/halftone-icon"
 import { HalftoneLens } from "@/components/halftone/halftone-lens"
 import { Reveal } from "@/components/halftone/reveal"
 import { homeShellClassName } from "@/components/home/home-styles"
-import { Eyebrow } from "@/components/ui/eyebrow"
+import { PageCover } from "@/components/home/page-cover"
 import type { ShapeName } from "@/lib/halftone-shapes"
-import { useHomeEntrance } from "@/lib/home-motion"
 import { useLocaleContext } from "@/lib/locale-context"
 import { isInternalHref, routeForHref } from "@/lib/locale-links"
 import { localizedPath } from "@/lib/locale-path"
@@ -41,9 +38,9 @@ const stepShapes: ReadonlyArray<ShapeName> = ["search", "nodes", "arrow"]
  * One template for the three service pages: opening, who it is for, what it
  * includes, how it works, an optional real example, five questions, and the
  * booking call. Everything is server-rendered and static: answers never hide
- * behind JS. The opening is the home hero's: the headline enters word by word,
- * and beside it sits a real photo when one belongs there, or else the live
- * Ai Labs mark with its story, the whole opening its pointer surface.
+ * behind JS. The opening is the home's cover as a page cover (`PageCover`):
+ * the headline enters word by word over the liquid art, and the real photo
+ * stands beside it when one belongs there.
  */
 function ServicePage({ id, pages }: ServicePageProps) {
   const { locale } = useLocaleContext()
@@ -51,81 +48,38 @@ function ServicePage({ id, pages }: ServicePageProps) {
   const related = SERVICE_PAGE_IDS.filter((other) => other !== id)
   const photo = page.photo ? EVENT_PHOTOS[page.photo.name] : undefined
   const to = (path: string) => localizedPath(locale, path) as never
-  const opening = useRef<HTMLDivElement>(null)
-  useHomeEntrance(opening, "hero", `${locale}-${id}`)
 
   return (
     <article className="bg-background">
-      <div
-        ref={opening}
-        {...(photo ? {} : { "data-halftone-surface": true })}
-        className="relative isolate overflow-clip [--ht-accent:var(--color-purple-ink)] [--ht-faint:color-mix(in_srgb,var(--color-ink)_10%,transparent)] [--ht-ink:var(--color-ink)]"
-      >
-        {photo ? null : (
-          <HalftoneCanvas
-            src="/brand/ailabs-iso-dark.svg"
-            cell={11}
-            rest={0}
-            story
-            className="absolute inset-0 -z-10"
-          />
-        )}
-        <div
-          className={`${homeShellClassName} hero-screen flex flex-col pt-12 pb-16 sm:pt-16 lg:py-16`}
-        >
-          <header className="grid flex-1 content-center items-center gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="flex flex-col items-start gap-6 lg:col-span-7">
-              <Eyebrow data-home-entrance>{page.eyebrow}</Eyebrow>
-              <h1 className="display max-w-[16ch] text-[clamp(2.5rem,1.4rem+3.6vw,4.75rem)] text-balance">
-                {page.title.split(" ").map((word, index) => (
-                  <Fragment key={`${index}-${word}`}>
-                    {index > 0 ? " " : null}
-                    <span data-home-word className="inline-block">
-                      {word}
-                    </span>
-                  </Fragment>
-                ))}
-              </h1>
-              <p
-                data-home-entrance
-                className="max-w-[46ch] text-lead leading-snug text-muted-foreground"
-              >
-                {page.lead}
-              </p>
-              <Link
-                to={to(BOOKING_PAGE_PATH)}
-                search={{ tema: SERVICE_BOOKING_TOPIC[id] } as never}
-                data-home-entrance
-                className="btn"
-              >
-                {page.cta}
-                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
-              </Link>
-            </div>
-            {page.photo && photo ? (
-              <div className="lg:col-span-5">
-                <HalftoneLens
-                  src={`/carousel/${page.photo.name}`}
-                  alt={page.photo.alt}
-                  width={photo.width}
-                  height={photo.height}
-                  sizes="(min-width: 1024px) 40vw, 100vw"
-                  priority
-                  className="rounded-3xl"
-                  style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
-                />
-              </div>
-            ) : (
-              /* Where the printed mark sits; the canvas reads this box. */
-              <div
-                data-halftone-slot
-                aria-hidden="true"
-                className="mx-auto aspect-[278/324] w-[min(72vw,22rem)] lg:col-span-5 lg:w-full lg:max-w-[28rem]"
-              />
-            )}
-          </header>
-        </div>
-      </div>
+      <PageCover
+        eyebrow={page.eyebrow}
+        title={page.title}
+        lead={page.lead}
+        actions={
+          <Link
+            to={to(BOOKING_PAGE_PATH)}
+            search={{ tema: SERVICE_BOOKING_TOPIC[id] } as never}
+            className="btn"
+          >
+            {page.cta}
+            <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />
+          </Link>
+        }
+        aside={
+          page.photo && photo ? (
+            <HalftoneLens
+              src={`/carousel/${page.photo.name}`}
+              alt={page.photo.alt}
+              width={photo.width}
+              height={photo.height}
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              priority
+              className="rounded-3xl"
+              style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+            />
+          ) : undefined
+        }
+      />
 
       <Reveal as="div" className="section-y bg-surface">
         <div className={`${homeShellClassName} grid gap-14 md:grid-cols-2`}>

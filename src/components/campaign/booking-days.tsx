@@ -27,10 +27,10 @@ type BookingDaysProps = {
 }
 
 const navButtonClassName =
-  "press inline-flex size-11 items-center justify-center rounded-full text-foreground transition-[background-color,opacity,transform] hover:bg-foreground/10 disabled:pointer-events-none disabled:opacity-30"
+  "press inline-flex size-11 items-center justify-center rounded-full text-snow transition-[background-color,opacity,transform] hover:bg-snow/12 disabled:pointer-events-none disabled:opacity-30"
 
 const tileClassName =
-  "relative grid h-14 w-full place-items-center rounded-2xl text-lg tabular-nums lg:h-[clamp(3rem,8.2vh,4.75rem)] lg:text-xl"
+  "relative grid h-14 w-full place-items-center rounded-2xl text-lg tabular-nums lg:h-[clamp(2.75rem,7.4vh,4.5rem)] lg:text-xl lg:[@media(max-height:50rem)]:h-[max(2.625rem,6.6vh)]"
 
 const STEPS: Partial<Record<string, { by: number; row?: boolean }>> = {
   ArrowLeft: { by: -1 },
@@ -142,7 +142,7 @@ function BookingDays({
               key={index}
               className={cn(
                 tileClassName,
-                "bg-surface",
+                "bg-snow/8",
                 !failed && "motion-safe:animate-pulse",
                 index >= 15 && "max-md:hidden"
               )}
@@ -188,7 +188,7 @@ function BookingDays({
                       <span
                         className={cn(
                           tileClassName,
-                          "bg-surface motion-safe:animate-pulse"
+                          "bg-snow/8 motion-safe:animate-pulse"
                         )}
                       />
                     </span>
@@ -206,11 +206,12 @@ function BookingDays({
                       className={cn(
                         tileClassName,
                         "press transition-[background-color,color,transform] duration-180",
-                        chosen && "bg-purple font-semibold text-on-purple",
+                        // Chosen is the cover's white, like its button.
+                        chosen && "bg-snow font-semibold text-night",
                         open &&
                           !chosen &&
-                          "bg-surface font-semibold hover:bg-lilac",
-                        !open && "text-muted-foreground/75"
+                          "bg-snow/10 font-semibold hover:bg-snow/20",
+                        !open && "text-muted-foreground/80"
                       )}
                     >
                       {newMonth ? (
