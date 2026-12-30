@@ -25,9 +25,12 @@ type BookingFormProps = {
   onRejected: () => void
 }
 
-/** 16px type, so phones do not zoom into a field. */
+/**
+ * 16px type, so phones do not zoom into a field. Translucent on the glass,
+ * with the cover's white for the focus.
+ */
 const fieldClassName =
-  "rounded-lg bg-[#fff] text-base md:text-base dark:bg-surface"
+  "rounded-lg border-snow/24 bg-snow/6 text-base text-snow focus-visible:border-snow focus-visible:ring-snow/25 md:text-base dark:bg-snow/6"
 
 /** What is wrong, by field name. */
 type Problems = Partial<Record<string, string>>
@@ -164,7 +167,7 @@ function BookingForm({
         <h2
           ref={title}
           tabIndex={-1}
-          className="display text-[clamp(1.875rem,1.4rem+1.9vw,3rem)] outline-none"
+          className="display text-[clamp(1.875rem,1.4rem+1.9vw,3rem)] text-snow outline-none"
         >
           {copy.formTitle}
         </h2>
@@ -176,7 +179,7 @@ function BookingForm({
         onSubmit={onSubmit}
         onInput={onInput}
         aria-busy={submitting}
-        className="grid gap-[1.125rem]"
+        className="booking-glass grid gap-[1.125rem]"
       >
         <div className="grid gap-x-4 gap-y-[1.125rem] sm:grid-cols-2">
           <Field
@@ -358,7 +361,7 @@ function Chips({ legend, name, problem, options }: ChipsProps) {
         {options.map((option) => (
           <label
             key={option.value}
-            className="press relative inline-flex min-h-11 items-center rounded-full bg-surface px-4 py-2 text-small leading-tight font-medium transition-[background-color,color,transform] hover:bg-lilac has-checked:bg-purple has-checked:text-on-purple focus-within:has-focus-visible:outline-3 focus-within:has-focus-visible:outline-offset-2 focus-within:has-focus-visible:outline-purple-ink"
+            className="press relative inline-flex min-h-11 items-center rounded-full bg-snow/10 px-4 py-2 text-small leading-tight font-medium transition-[background-color,color,transform] hover:bg-snow/20 has-checked:bg-snow has-checked:text-night focus-within:has-focus-visible:outline-3 focus-within:has-focus-visible:outline-offset-2 focus-within:has-focus-visible:outline-snow"
           >
             {/* Over the whole chip, so every part of it is the control. */}
             <input

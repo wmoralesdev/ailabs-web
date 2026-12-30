@@ -1,0 +1,154 @@
+/*
+ * The pages' covers: the home's panel, art and glass menu (`home-cover.css`)
+ * as the opening of the other pages. Like the home's, the cover is the whole
+ * first screen (the site's header comes down once it has left), and grows
+ * with its words when they need more.
+ */
+.cover-page {
+  height: auto;
+  min-height: 0;
+}
+
+.cover-page .cover-panel {
+  container-type: inline-size;
+  display: flex;
+  height: auto;
+  min-height: calc(100svh - 2 * clamp(0.5rem, 1.4vw, 1.75rem));
+}
+
+/* The lockup, small, where the site's header has it: the way home. */
+.cover-mark {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  display: flex;
+  align-items: center;
+  height: clamp(3.25rem, 3.2cqw, 3.5rem);
+  border-radius: 0.5rem;
+  animation: cover-condense 0.9s 0.1s var(--ease-expo) backwards;
+}
+
+.cover-mark img {
+  width: clamp(6.5rem, 9cqw, 8rem);
+  height: auto;
+}
+
+/* Beside the menu on a phone there is room only for the mark. */
+.cover-mark img + img {
+  display: none;
+  width: 1.75rem;
+}
+
+@container (max-width: 34rem) {
+  .cover-mark img:first-child {
+    display: none;
+  }
+
+  .cover-mark img + img {
+    display: block;
+  }
+}
+
+/* The menu is already there: no drop, it only appears. */
+.cover-page .cover-menu::before,
+.cover-page .cover-glass,
+.cover-page .cover-menu a {
+  animation: cover-show 0.6s 0.15s backwards;
+}
+
+/* Already poured: the still shows at once, and the loop fades in over it. */
+.cover-art[data-settled] picture {
+  animation-duration: 0.6s;
+  animation-delay: 0s;
+}
+
+/* The floor under the words reaches higher: there are more of them. */
+.cover-page .cover-panel::after {
+  background:
+    var(--cover-grain),
+    linear-gradient(
+      to top,
+      rgb(4 3 11 / 0.82) 0%,
+      rgb(4 3 11 / 0.5) 42%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 70% 80% at 0% 100%,
+      rgb(4 3 11 / 0.6) 0%,
+      transparent 100%
+    );
+}
+
+.page-cover-body {
+  display: grid;
+  flex: 1;
+  align-content: end;
+  gap: clamp(2rem, 4cqw, 3.5rem);
+  width: 100%;
+  padding: calc(var(--pad) * 2 + 3.5rem) var(--pad) var(--pad);
+}
+
+.page-cover-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.125rem, 1.8cqw, 1.5rem);
+  min-width: 0;
+}
+
+.page-cover-words h1 {
+  max-width: 17ch;
+  font-size: clamp(2.375rem, 1.4rem + 3.4vw, 4.75rem);
+  text-wrap: balance;
+}
+
+.page-cover-words h1 span {
+  display: inline-block;
+  animation: cover-condense 0.9s calc(0.12s + var(--i) * 0.042s)
+    var(--ease-expo) backwards;
+}
+
+.page-cover-in {
+  animation: cover-condense 1s calc(0.2s + var(--i) * 0.045s) var(--ease-expo)
+    backwards;
+}
+
+.page-cover-lead {
+  max-width: 46ch;
+  font-size: var(--text-lead);
+  line-height: 1.35;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--cover-snow) 78%, transparent);
+}
+
+.page-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+/* The one button turns light on the dark panel, like the home's. */
+.cover-page .btn {
+  --btn-bg: var(--cover-snow);
+  --btn-fg: var(--brand-graphite);
+  --btn-bg-hover: #fff;
+  --btn-fg-hover: var(--brand-graphite);
+
+  box-shadow: 0 18px 44px -18px rgb(0 0 0 / 0.6);
+}
+
+.cover-page .text-action {
+  color: var(--cover-snow);
+}
+
+.page-cover-aside {
+  min-width: 0;
+}
+
+@container (min-width: 60rem) {
+  .page-cover-split {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+  }
+}

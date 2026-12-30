@@ -1,6 +1,7 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode, RefObject } from "react"
 
+import { BookingWords, coverStep } from "@/components/campaign/booking-cover"
 import { BookingDays } from "@/components/campaign/booking-days"
 import { BookingForm } from "@/components/campaign/booking-form"
 import { BookingPoster } from "@/components/campaign/booking-poster"
@@ -18,7 +19,6 @@ import {
 } from "@/lib/booking-weeks"
 import { dateFromKey, dayKey, fetchSlots } from "@/lib/cal-booking"
 import type { BookingResult, SlotsByDay } from "@/lib/cal-booking"
-import { useHomeEntrance } from "@/lib/home-motion"
 import { cn } from "@/lib/utils"
 
 /** How many months past this one the calendar lets the visitor browse. */
@@ -129,12 +129,14 @@ function withoutSlot(days: SlotsByDay, gone?: string): SlotsByDay {
 }
 
 /**
- * The diagnostic's booker, which is the whole of `/agendar`. From `lg` it is
- * one screen: at the left the page's title over a few weeks of days and the
- * times of the chosen one; at the right a poster as tall as the screen with
- * that day printed as live halftone. Picking a time swaps the left side for
- * the short form and then the confirmation, while the poster stays as the
- * summary. Below `lg` the poster is a band between the title and the days.
+ * The diagnostic's booker, which is the whole of `/agendar`, inside the
+ * cover's dark panel (`BookingCover`). From `lg` it is one screen: at the left
+ * the page's title on the panel over a sheet of glass with a few weeks of days
+ * and the times of the chosen one; at the right a lilac poster as tall as the
+ * panel with that day printed as live halftone. Picking a time swaps the left
+ * side for the short form and then the confirmation, while the poster stays
+ * as the summary. Below `lg` the poster is a band between the title and the
+ * days.
  * cal.com stays the calendar of record: the slots come from its public API and
  * the booking goes back to it, which sends the invitation. Nothing is stored
  * here.
@@ -149,8 +151,8 @@ function Booker({
   lead,
   aside,
 }: BookerProps) {
-  const root = useRef<HTMLElement>(null)
-  useHomeEntrance(root, "hero", locale)
+  /** Past the first step the cover's entrance is done: no replay on return. */
+  const [entered, setEntered] = useState(false)
   const rows = useMedia(SIDE_BY_SIDE) ? WEEKS.wide : WEEKS.narrow
   // The time zone and today's date exist only in the browser.
   const [here, setHere] = useState<{ today: Date; timeZone: string }>()
@@ -256,6 +258,7 @@ function Booker({
     firstOfMonth(addDays(lastDay, 1)) <= lastMonth
 
   const goTo = (next: Step) => {
+    setEntered(true)
     setStep(next)
     setPreview(undefined)
     if (next !== "pick") window.scrollTo({ top: 0, behavior: "instant" })
@@ -283,33 +286,15 @@ function Booker({
 
   return (
     <section
-      ref={root}
       aria-label={title}
-      className="hero-screen mx-auto grid w-full max-w-[47.5rem] content-start gap-6 px-(--space-gutter) pt-3 pb-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(22rem,39%)] lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:content-stretch lg:gap-x-[clamp(2.5rem,5vw,5.5rem)] lg:gap-y-0 lg:pt-1 lg:pb-5 lg:pl-[max(var(--space-gutter),calc((100%-var(--max-width))/2+var(--space-gutter)))]"
+      className="booking-body dark relative grid w-full flex-1 content-start gap-6 text-foreground md:gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,38%)] lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:content-stretch lg:gap-x-[clamp(2.5rem,4.6vw,5rem)] lg:gap-y-0"
     >
-      <header
-        className={cn(
-          "flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:mb-[clamp(1.5rem,4.6vh,3.25rem)] lg:gap-4",
-          step !== "pick" && "sr-only"
-        )}
-      >
-        <h1 className="display text-[clamp(1.75rem,0.95rem+4.2vw,3.75rem)] text-balance lg:[@media(max-height:47.5rem)]:text-[2.75rem]">
-          {headline.split(" ").map((word, index) => (
-            <Fragment key={`${index}-${word}`}>
-              {index > 0 ? " " : null}
-              <span data-home-word className="inline-block">
-                {word}
-              </span>
-            </Fragment>
-          ))}
-        </h1>
-        <p
-          data-home-entrance
-          className="max-w-[44ch] text-[clamp(1rem,0.92rem+0.45vw,1.3125rem)] leading-[1.45] text-muted-foreground lg:[@media(max-height:47.5rem)]:text-base"
-        >
-          {lead}
-        </p>
-      </header>
+      <BookingWords
+        headline={headline}
+        lead={lead}
+        hidden={step !== "pick"}
+        className="lg:col-start-1 lg:row-start-2 lg:mb-[clamp(1rem,3.2vh,2.5rem)] lg:max-w-[58rem]"
+      />
 
       <BookingPoster
         locale={locale}
@@ -326,8 +311,15 @@ function Booker({
 
       {step === "pick" ? (
         <div
-          data-home-entrance
-          className="grid gap-4 md:grid-cols-2 md:gap-10 lg:col-start-1 lg:row-start-3 lg:grid-cols-[minmax(0,1.28fr)_minmax(12.5rem,1fr)] lg:gap-[clamp(2rem,3.4vw,3.5rem)] xl:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]"
+          className={cn(
+            "booking-glass grid gap-4 md:grid-cols-2 md:gap-8 lg:col-start-1 lg:row-start-3 lg:max-w-[58rem] lg:grid-cols-[minmax(0,1.28fr)_minmax(12.5rem,1fr)] lg:gap-[clamp(1.5rem,2.6vw,2.75rem)] xl:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]",
+            entered
+              ? "motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
+              : "page-cover-in"
+          )}
+          style={
+            entered ? undefined : coverStep(headline.split(" ").length + 2)
+          }
         >
           {notice ? (
             <p
@@ -386,7 +378,7 @@ function Booker({
           />
         </div>
       ) : (
-        <div className="py-1 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 lg:col-start-1 lg:row-span-full lg:row-start-1 lg:self-center lg:py-4">
+        <div className="py-1 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 lg:col-start-1 lg:row-span-full lg:row-start-1 lg:max-w-[46rem] lg:self-center lg:py-4">
           {step === "form" && slot && here ? (
             <BookingForm
               calLink={calLink}
@@ -414,11 +406,11 @@ function Booker({
               <h2
                 ref={doneHeading}
                 tabIndex={-1}
-                className="display text-[clamp(2.25rem,1.5rem+3.4vw,4.25rem)] outline-none"
+                className="display text-[clamp(2.25rem,1.5rem+3.4vw,4.25rem)] text-snow outline-none"
               >
                 {copy.confirmedTitle}
               </h2>
-              <p className="max-w-prose text-muted-foreground">
+              <p className="max-w-prose text-snow/80">
                 {copy.confirmedBody}{" "}
                 <strong className="font-semibold break-words text-foreground">
                   {confirmation.email}
@@ -456,8 +448,9 @@ type TimesPanelProps = {
 }
 
 const timesGridClassName =
-  "grid grid-cols-4 gap-1.5 md:grid-cols-2 lg:gap-2 xl:grid-cols-4"
-const timeClassName = "h-11.5 rounded-full lg:h-[clamp(2.75rem,5.4vh,3rem)]"
+  "grid grid-cols-4 gap-1.5 md:grid-cols-2 lg:grid-cols-3 lg:gap-2 xl:grid-cols-4"
+const timeClassName =
+  "h-11.5 rounded-full lg:h-11 lg:[@media(max-height:50rem)]:h-10"
 
 function TimesPanel({
   locale,
@@ -490,7 +483,9 @@ function TimesPanel({
           key={group.part}
           role="group"
           aria-label={`${heading}, ${copy.dayParts[group.part]}`}
-          className={index === 0 ? "mt-2" : "mt-5"}
+          className={
+            index === 0 ? "mt-2" : "mt-5 lg:[@media(max-height:50rem)]:mt-3"
+          }
         >
           <p
             aria-hidden="true"
@@ -513,7 +508,7 @@ function TimesPanel({
                 onBlur={() => onPreview(undefined)}
                 className={cn(
                   timeClassName,
-                  "press border border-input text-base font-medium tabular-nums transition-[background-color,border-color,color,transform] hover:border-purple hover:bg-purple hover:text-on-purple"
+                  "press border border-snow/28 bg-snow/5 text-base font-medium tabular-nums transition-[background-color,border-color,color,transform] hover:border-snow hover:bg-snow hover:text-night"
                 )}
               >
                 {shortTime(start)}
@@ -532,7 +527,7 @@ function TimesPanel({
                 key={index}
                 className={cn(
                   timeClassName,
-                  "bg-surface motion-safe:animate-pulse"
+                  "bg-snow/8 motion-safe:animate-pulse"
                 )}
               />
             ))}
@@ -556,7 +551,7 @@ function TimesPanel({
       ) : null}
 
       {starts.length > 0 && zone ? (
-        <p className="mt-4.5 text-[0.8125rem] text-muted-foreground">
+        <p className="mt-4.5 text-[0.8125rem] text-muted-foreground lg:[@media(max-height:50rem)]:mt-3">
           {copy.timeZoneLabel} {zone}
         </p>
       ) : null}

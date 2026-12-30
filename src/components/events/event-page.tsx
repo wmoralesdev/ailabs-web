@@ -1,4 +1,3 @@
-import { Fragment, useRef } from "react"
 import { Link } from "@tanstack/react-router"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons"
@@ -11,16 +10,12 @@ import { EventStory } from "@/components/events/event-story"
 import { HalftoneFigure } from "@/components/halftone/halftone-figure"
 import { HalftoneLens } from "@/components/halftone/halftone-lens"
 import { HomeBooking } from "@/components/home/home-booking"
-import {
-  homeShellClassName,
-  posterClassName,
-} from "@/components/home/home-styles"
-import { Eyebrow } from "@/components/ui/eyebrow"
+import { PageCover } from "@/components/home/page-cover"
+import { posterClassName } from "@/components/home/home-styles"
 import type { EventPageContent, EventPagesContent } from "@/content"
 import { EVENT_PAGE_FACTS } from "@/content/event-pages"
 import { lumaEvents } from "@/content/luma-events"
 import type { EventPageId } from "@/lib/event-pages"
-import { useHomeEntrance } from "@/lib/home-motion"
 import { useLocaleContext } from "@/lib/locale-context"
 import { localizedPath } from "@/lib/locale-path"
 import { cn } from "@/lib/utils"
@@ -38,8 +33,9 @@ type EventPageProps = {
 }
 
 /**
- * A finished event: the opening prints its figure as a poster, with the
- * owner's photo over it once there is one; then how it went, with its photos,
+ * A finished event: the opening is the home's cover as a page cover, with
+ * the event's figure printed as a poster beside the words and the owner's
+ * photo over it once there is one; then how it went, with its photos,
  * the talks or what came out of it, what people answered, other events and the
  * booking call.
  */
@@ -62,8 +58,6 @@ function EventPage({ id, page, labels, more }: EventPageProps) {
       : undefined
   const closing = page.closing ?? labels.closing
   const to = (path: string) => localizedPath(locale, path) as never
-  const opening = useRef<HTMLDivElement>(null)
-  useHomeEntrance(opening, "hero", `${locale}-${id}`)
 
   const details = [
     [labels.whenLabel, page.when],
@@ -74,123 +68,98 @@ function EventPage({ id, page, labels, more }: EventPageProps) {
 
   return (
     <article className="bg-background">
-      <div
-        ref={opening}
-        className={cn(
-          homeShellClassName,
-          "hero-screen grid gap-8 pt-10 pb-5 lg:grid-cols-12 lg:pt-1"
-        )}
-      >
-        <header className="flex flex-col items-start justify-center gap-6 lg:col-span-7 lg:py-10 lg:pr-6">
-          <Eyebrow data-home-entrance>
-            <Link to={to("/events")} className="link-underline">
-              {content.events.label}
-            </Link>
-          </Eyebrow>
-          <h1 className="display max-w-[17ch] text-[clamp(2.375rem,1.4rem+3.2vw,4.375rem)] text-balance">
-            {page.headline.split(" ").map((word, index) => (
-              <Fragment key={`${index}-${word}`}>
-                {index > 0 ? " " : null}
-                <span data-home-word className="inline-block">
-                  {word}
-                </span>
-              </Fragment>
-            ))}
-          </h1>
-          <p
-            data-home-entrance
-            className="max-w-[46ch] text-lead leading-snug text-pretty text-muted-foreground"
-          >
-            {page.lead}
-          </p>
-          <dl data-home-entrance className="mt-2 w-full max-w-[42rem]">
-            {details.map(([label, value]) =>
-              value ? (
-                <div
-                  key={label}
-                  className="grid gap-x-6 border-t border-foreground/15 py-3 text-body leading-snug sm:grid-cols-[7rem_1fr]"
-                >
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="text-balance">{value}</dd>
-                </div>
-              ) : null
-            )}
-          </dl>
-          {listing ? (
-            <a
-              data-home-entrance
-              href={listing.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-action -mt-2"
-            >
-              {labels.lumaCta}
-              <span className="sr-only"> {content.events.newTabLabel}</span>
-              <HugeiconsIcon
-                icon={ArrowUpRight01Icon}
-                strokeWidth={2}
-                className="size-4"
+      <PageCover
+        eyebrow={
+          <Link to={to("/events")} className="link-underline">
+            {content.events.label}
+          </Link>
+        }
+        title={page.headline}
+        lead={page.lead}
+        aside={
+          <div className="flex flex-col gap-4">
+            {cover ? (
+              <HalftoneLens
+                src={cover.src}
+                alt={cover.alt}
+                width={cover.width}
+                height={cover.height}
+                focus={cover.focus}
+                sizes="(min-width: 1024px) 42vw, 100vw"
+                priority
+                className="aspect-[4/3] rounded-3xl"
               />
-            </a>
-          ) : null}
-        </header>
-
-        <div data-home-entrance className="flex flex-col gap-4 lg:col-span-5">
-          {cover ? (
-            <HalftoneLens
-              src={cover.src}
-              alt={cover.alt}
-              width={cover.width}
-              height={cover.height}
-              focus={cover.focus}
-              sizes="(min-width: 1024px) 42vw, 100vw"
-              priority
-              className="rounded-3xl max-lg:aspect-[4/3] lg:min-h-0 lg:flex-1 lg:rounded-4xl"
-            />
-          ) : null}
-          <div
-            data-halftone-surface
-            className={cn(
-              posterClassName,
-              "flex gap-5 p-5 sm:p-8 lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
-              cover ? "items-end" : "flex-col lg:flex-1"
-            )}
-          >
-            {cover ? null : (
-              <p
-                aria-hidden="true"
-                className={cn(posterWordClassName, "max-lg:hidden")}
-              >
-                {page.stamp}
+            ) : null}
+            <div
+              data-halftone-surface
+              className={cn(
+                posterClassName,
+                "flex gap-5 p-5 sm:p-8 lg:p-[clamp(1.5rem,2.4vw,2.5rem)]",
+                cover ? "items-end" : "flex-col"
+              )}
+            >
+              {cover ? null : (
+                <p
+                  aria-hidden="true"
+                  className={cn(posterWordClassName, "max-lg:hidden")}
+                >
+                  {page.stamp}
+                </p>
+              )}
+              <HalftoneFigure
+                text={facts.figure}
+                className={cover ? "h-24 w-1/2 lg:h-32" : "aspect-[5/2]"}
+              />
+              <p className="flex-1 lg:flex-none">
+                <span className="sr-only">{facts.figure} </span>
+                <span
+                  className={cn(
+                    "block",
+                    cover
+                      ? "display text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)]"
+                      : posterWordClassName
+                  )}
+                >
+                  {page.unit}
+                </span>
+                <span className="mt-2 block text-body leading-snug">
+                  {page.unitNote}
+                </span>
               </p>
-            )}
-            <HalftoneFigure
-              text={facts.figure}
-              className={
-                cover
-                  ? "h-24 w-1/2 lg:h-32"
-                  : "max-lg:aspect-[5/2] lg:min-h-64 lg:flex-1"
-              }
-            />
-            <p className="flex-1 lg:flex-none">
-              <span className="sr-only">{facts.figure} </span>
-              <span
-                className={cn(
-                  "block",
-                  cover
-                    ? "display text-[clamp(1.5rem,1.2rem+1.2vw,2.25rem)]"
-                    : posterWordClassName
-                )}
-              >
-                {page.unit}
-              </span>
-              <span className="mt-2 block text-body leading-snug">
-                {page.unitNote}
-              </span>
-            </p>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      >
+        <dl className="w-full max-w-[42rem]">
+          {details.map(([label, value]) =>
+            value ? (
+              <div
+                key={label}
+                className="grid gap-x-6 border-t border-on-dark/20 py-3 text-body leading-snug sm:grid-cols-[7rem_1fr]"
+              >
+                <dt className="text-on-dark/70">{label}</dt>
+                <dd className="text-balance">{value}</dd>
+              </div>
+            ) : null
+          )}
+        </dl>
+        {listing ? (
+          <a
+            href={listing.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-action mt-1"
+          >
+            {labels.lumaCta}
+            <span className="sr-only"> {content.events.newTabLabel}</span>
+            <HugeiconsIcon
+              icon={ArrowUpRight01Icon}
+              strokeWidth={2}
+              className="size-4"
+            />
+          </a>
+        ) : null}
+      </PageCover>
 
       <EventStory
         page={page}

@@ -19,6 +19,17 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  ScriptOnce: () => null,
+  useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+    select({
+      location: { pathname: "/", searchStr: "", hash: "" },
+      matches: [],
+    }),
+}))
+
+// The cover's art needs a browser: matchMedia, video, observers.
+vi.mock("@/components/home/cover-motion", () => ({
+  startCover: () => () => {},
 }))
 
 const now = new Date("2026-10-18T12:00:00.000Z")
@@ -85,7 +96,9 @@ describe("events index page", () => {
       screen.getByRole("link", { name: es.events.bridgeCta })
     ).toHaveAttribute("href", "/agendar")
 
-    expect(screen.getAllByRole("img")).toHaveLength(es.events.photos.length)
+    expect(
+      screen.getAllByRole("img").filter((img) => !img.closest(".cover"))
+    ).toHaveLength(es.events.photos.length)
     expect(screen.getByText(es.events.photosCaption)).toBeInTheDocument()
     for (const photo of es.events.photos) {
       expect(screen.getByRole("img", { name: photo.alt })).toHaveAttribute(
@@ -148,7 +161,9 @@ describe("events index page", () => {
     expect(
       screen.getByRole("link", { name: /Ver calendario/ })
     ).toBeInTheDocument()
-    expect(screen.getAllByRole("img")).toHaveLength(es.events.photos.length)
+    expect(
+      screen.getAllByRole("img").filter((img) => !img.closest(".cover"))
+    ).toHaveLength(es.events.photos.length)
   })
 
   it("labels a pinned October date as OCT in Spanish and English", () => {
