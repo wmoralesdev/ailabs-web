@@ -29,7 +29,7 @@
 }
 
 .cover-panel {
-  --pad: clamp(1.25rem, 3cqw, 3.5rem);
+  --pad: clamp(1.25rem, 2.6cqw, 3rem);
 
   position: relative;
   isolation: isolate;
@@ -125,7 +125,7 @@
 
 /* The menu: a drop of glass that stretches from the right. */
 .cover-menu {
-  --row: clamp(2.75rem, 3.1cqw, 3.25rem);
+  --row: clamp(2.625rem, 2.6cqw, 2.875rem);
   --drop: calc(var(--row) + 0.625rem);
 
   position: absolute;
@@ -135,7 +135,7 @@
   display: flex;
   padding: 0.3125rem;
   border-radius: 99rem;
-  font-size: clamp(0.9375rem, 1.08cqw, 1.125rem);
+  font-size: clamp(0.9375rem, 0.95cqw, 1rem);
 }
 
 .cover-menu::before {
@@ -233,15 +233,15 @@
 }
 
 .cover-logo {
-  width: clamp(13.5rem, min(38cqw, 100cqh), 46rem);
-  margin-bottom: clamp(1.25rem, 2.7cqw, 3rem);
+  width: clamp(12rem, min(26cqw, 70cqh), 30rem);
+  margin-bottom: clamp(1rem, 2cqw, 2.25rem);
   animation: cover-condense 1.3s 0.85s var(--ease-expo) backwards;
 }
 
 .cover-words h1,
 .cover-words p {
   font-family: var(--font-display);
-  font-size: clamp(1.125rem, 1.7cqw, 2rem);
+  font-size: clamp(1.0625rem, 1.25cqw, 1.5rem);
   line-height: 1.36;
   letter-spacing: -0.018em;
   text-wrap: balance;
@@ -263,22 +263,74 @@
   animation: cover-condense 1.1s 1.48s var(--ease-expo) backwards;
 }
 
+.cover-words > div {
+  max-width: 34rem;
+}
+
+/*
+ * The booking button comes in right after the words (and at once when the
+ * visitor scrolls first, see `home-cover.tsx`), comes in
+ * as a calendar in a circle in the middle of the panel and opens to both sides
+ * into the invitation. The circle is the pill clipped; the icon rides a layer
+ * as wide as the pill, so only transform, opacity and clip-path move.
+ */
 .cover-cta {
-  flex: none;
-  display: grid;
-  place-items: center;
-  height: clamp(3.25rem, 4.1cqw, 4.5rem);
-  padding: 0 clamp(1.25rem, 2.2cqw, 2.5rem);
+  --cta: clamp(3.25rem, 3.6cqw, 4rem);
+  --cta-at: 1.6s;
+  --cta-end: clamp(1.25rem, 1.8cqw, 2rem);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  isolation: isolate;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - var(--pad) * 2);
+  height: var(--cta);
+  padding: 0 var(--cta-end) 0 var(--cta);
   border-radius: 99rem;
   background: var(--cover-snow);
   color: var(--brand-graphite);
-  font-size: clamp(1rem, 1.2cqw, 1.3125rem);
+  font-size: clamp(1rem, 1.05cqw, 1.1875rem);
   font-weight: 600;
   white-space: nowrap;
+  box-shadow: 0 18px 44px -18px rgb(0 0 0 / 0.6);
   transition:
     scale 0.6s var(--ease-expo),
     background-color 0.35s var(--ease-expo);
-  animation: cover-condense 1.1s 1.62s var(--ease-expo) backwards;
+  animation:
+    cover-cta-in 0.7s var(--cta-at) cubic-bezier(0.3, 1.5, 0.5, 1) backwards,
+    cover-cta-open 0.9s calc(var(--cta-at) + 0.55s) var(--ease-expo) backwards;
+}
+
+.cover-cta-icon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: cover-cta-slide 0.9s calc(var(--cta-at) + 0.55s) var(--ease-expo)
+    backwards;
+}
+
+.cover-cta-icon > span {
+  display: grid;
+  place-items: center;
+  width: var(--cta);
+  height: 100%;
+}
+
+.cover-cta-icon svg {
+  width: calc(var(--cta) * 0.46);
+  height: calc(var(--cta) * 0.46);
+  color: var(--brand-purple);
+}
+
+.cover-cta-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation:
+    cover-cta-ride 0.9s calc(var(--cta-at) + 0.55s) var(--ease-expo) backwards,
+    cover-show 0.45s calc(var(--cta-at) + 0.6s) backwards;
 }
 
 .cover-cta:hover {
@@ -291,9 +343,84 @@
   transition-duration: 0.12s;
 }
 
+/*
+ * Options under comparison (`src/lib/ab-variants.ts`, development only):
+ * glass like the menu, or a drop of glass that turns white as it opens.
+ */
+/*
+ * The glass is a layer of its own that opens by its insets: a backdrop blur
+ * ignores the button's clip-path and would show a box around the circle.
+ */
+:root:is([data-ab-cta="glass"], [data-ab-cta="drop"]) .cover-cta,
+:root:is([data-ab-cta="glass"], [data-ab-cta="drop"]) .cover-cta:hover {
+  background: transparent;
+  box-shadow: none;
+}
+
+:root:is([data-ab-cta="glass"], [data-ab-cta="drop"]) .cover-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgb(36 22 136 / 0.6),
+    rgb(24 14 104 / 0.64)
+  );
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  box-shadow:
+    inset 0 8px 14px -10px rgb(226 218 255 / 0.5),
+    inset 0 -8px 14px -10px rgb(226 218 255 / 0.28),
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    0 14px 34px -14px rgb(0 0 0 / 0.55);
+  transition: background-color 0.35s var(--ease-expo);
+  animation: cover-cta-glass 0.9s calc(var(--cta-at) + 0.55s) var(--ease-expo)
+    backwards;
+}
+
+:root[data-ab-cta="glass"] .cover-cta:hover::before {
+  background-color: rgb(255 255 255 / 0.16);
+}
+
+:root[data-ab-cta="glass"] .cover-cta {
+  color: var(--cover-snow);
+}
+
+:root[data-ab-cta="glass"] .cover-cta-icon svg {
+  color: var(--cover-snow);
+}
+
+:root[data-ab-cta="drop"] .cover-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cover-snow);
+  animation: cover-show 0.7s calc(var(--cta-at) + 0.6s) var(--ease-expo)
+    backwards;
+}
+
+:root[data-ab-cta="drop"] .cover-cta:hover::after {
+  background: #fff;
+}
+
+:root[data-ab-cta="drop"] .cover-cta-label {
+  animation:
+    cover-cta-ride 0.9s calc(var(--cta-at) + 0.55s) var(--ease-expo) backwards,
+    cover-show 0.45s calc(var(--cta-at) + 0.6s) backwards,
+    cover-cta-ink 0.7s calc(var(--cta-at) + 0.6s) backwards;
+}
+
+:root[data-ab-cta="drop"] .cover-cta-icon svg {
+  animation: cover-cta-ink 0.7s calc(var(--cta-at) + 0.6s) backwards;
+}
+
 @container (max-width: 62rem) {
   .cover-words > div {
-    max-width: 42cqw;
+    max-width: 52cqw;
   }
 }
 
@@ -308,6 +435,14 @@
         rgb(4 3 11 / 0.64) 50%,
         transparent 100%
       );
+  }
+
+  .cover-cta {
+    top: auto;
+    right: var(--pad);
+    bottom: var(--pad);
+    left: auto;
+    translate: none;
   }
 }
 
@@ -335,24 +470,25 @@
   }
 
   .cover-logo {
-    width: clamp(13.5rem, 50cqw, 24rem);
+    width: clamp(12rem, 44cqw, 20rem);
   }
 
   .cover-words h1,
   .cover-words p {
-    font-size: clamp(1.125rem, 2.7cqw, 1.375rem);
+    font-size: clamp(1.0625rem, 2.5cqw, 1.3125rem);
   }
 }
 
 @container (max-width: 30rem) {
   .cover-logo {
-    width: 66cqw;
+    width: 58cqw;
   }
 
   .cover-cta {
-    width: 100%;
-    padding: 0 0.75rem;
-    font-size: min(1rem, 4.35cqw);
+    max-width: calc(100% - var(--pad));
+    --cta-end: 1.125rem;
+
+    font-size: min(0.9375rem, 3.9cqw);
   }
 }
 
@@ -399,6 +535,49 @@
     opacity: 0;
     filter: blur(0.7rem);
     transform: translateY(1.1rem);
+  }
+}
+
+@keyframes cover-cta-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+/* From the circle in the middle of the pill to the whole pill. */
+@keyframes cover-cta-open {
+  from {
+    clip-path: inset(0 calc(50% - var(--cta) / 2) round 99rem);
+  }
+
+  to {
+    clip-path: inset(0 0 round 99rem);
+  }
+}
+
+/* The label rides beside the icon: from the middle of the pill to its place. */
+@keyframes cover-cta-ride {
+  from {
+    transform: translateX(calc(50% + var(--cta-end) / 2));
+  }
+}
+
+@keyframes cover-cta-glass {
+  from {
+    inset: 0 calc(50% - var(--cta) / 2);
+  }
+}
+
+@keyframes cover-cta-ink {
+  from {
+    color: var(--cover-snow);
+  }
+}
+
+@keyframes cover-cta-slide {
+  from {
+    transform: translateX(calc(50% - var(--cta) / 2));
   }
 }
 

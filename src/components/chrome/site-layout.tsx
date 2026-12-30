@@ -1,8 +1,9 @@
 import { useEffect } from "react"
-import { Outlet, useRouterState } from "@tanstack/react-router"
+import { Outlet } from "@tanstack/react-router"
 
 import { SiteFooter } from "@/components/chrome/site-footer"
 import { SiteHeader } from "@/components/chrome/site-header"
+import { DevTools } from "@/components/dev/dev-tools"
 import { startAnalytics } from "@/lib/analytics"
 import { useLocaleContext } from "@/lib/locale-context"
 
@@ -12,20 +13,7 @@ const mainClassName = "relative z-10 flex flex-1 flex-col bg-background"
 
 function SiteLayout() {
   const { locale, content } = useLocaleContext()
-  // /wrapped is immersive stories: no header or footer chrome.
-  const chromeless = useRouterState({
-    select: (state) => /\/wrapped$/.test(state.location.pathname),
-  })
-
   useEffect(() => startAnalytics(), [])
-
-  if (chromeless) {
-    return (
-      <main id="main" tabIndex={-1} className={mainClassName}>
-        <Outlet />
-      </main>
-    )
-  }
 
   return (
     <div className={chromeShellClassName}>
@@ -49,6 +37,7 @@ function SiteLayout() {
         footer={content.chrome.footer}
         legalPublished={content.legal.status === "published"}
       />
+      <DevTools />
     </div>
   )
 }

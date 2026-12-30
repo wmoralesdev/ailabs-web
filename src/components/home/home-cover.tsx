@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef } from "react"
 import type { CSSProperties } from "react"
+import { Calendar03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { Link, ScriptOnce } from "@tanstack/react-router"
 
 import entranceTallAv1 from "@/assets/cover/entrance-tall.av1.mp4"
@@ -61,6 +63,36 @@ function followPointer(cover: HTMLElement) {
   return () => end.abort()
 }
 
+/**
+ * Whoever scrolls before the booking button has come in sees it come in at
+ * once: its entrance skips the wait and plays from the start. Every part of
+ * it gets the same start, so the circle, the icon and the words open together.
+ */
+function hurryCta(cover: HTMLElement) {
+  const cta = cover.querySelector(".cover-cta")
+  if (!cta) return
+  const hurry = () => {
+    const animations = cta.getAnimations({ subtree: true })
+    const clock = document.timeline.currentTime
+    if (animations.length === 0 || typeof clock !== "number") return
+    const start = Math.min(
+      ...animations.map((animation) => {
+        const delay = animation.effect?.getTiming().delay
+        return typeof delay === "number" ? delay : 0
+      })
+    )
+    const now = Math.max(
+      ...animations.map((animation) =>
+        typeof animation.currentTime === "number" ? animation.currentTime : 0
+      )
+    )
+    if (now >= start) return
+    for (const animation of animations) animation.startTime = clock - start
+  }
+  addEventListener("scroll", hurry, { once: true, passive: true })
+  return () => removeEventListener("scroll", hurry)
+}
+
 type HomeCoverProps = {
   locale: Locale
   content: SiteContent
@@ -69,7 +101,7 @@ type HomeCoverProps = {
 /**
  * The home's first screen: the flat logo over liquid art that pours in and
  * then never stops (and answers the mouse), a glass menu, one headline, one line and the booking
- * button. It brings its own menu, so the site's header stays away until the
+ * button, which opens from a calendar in the middle right after the words. It brings its own menu, so the site's header stays away until the
  * cover has left the screen (`data-cover`, read by `home-cover.css`).
  */
 function HomeCover({ locale, content }: HomeCoverProps) {
@@ -77,6 +109,7 @@ function HomeCover({ locale, content }: HomeCoverProps) {
   // On the first load the script below already started it.
   useEffect(() => (root.current ? startCover(root.current) : undefined), [])
   useEffect(() => (root.current ? followPointer(root.current) : undefined), [])
+  useEffect(() => (root.current ? hurryCta(root.current) : undefined), [])
 
   const { hero } = content.home
   const { chrome, microcopy } = content
@@ -167,13 +200,19 @@ function HomeCover({ locale, content }: HomeCoverProps) {
             </h1>
             <p>{hero.lead}</p>
           </div>
-          <Link
-            to={localizedPath(locale, hero.primaryCta.href) as never}
-            className="cover-cta"
-          >
-            {hero.primaryCta.label}
-          </Link>
         </div>
+
+        <Link
+          to={localizedPath(locale, hero.primaryCta.href) as never}
+          className="cover-cta"
+        >
+          <span className="cover-cta-icon" aria-hidden="true">
+            <span>
+              <HugeiconsIcon icon={Calendar03Icon} strokeWidth={1.8} />
+            </span>
+          </span>
+          <span className="cover-cta-label">{hero.primaryCta.label}</span>
+        </Link>
       </div>
       <ScriptOnce>
         {`(${startCover.toString()})(document.currentScript.parentElement)`}
