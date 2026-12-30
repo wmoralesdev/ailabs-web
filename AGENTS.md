@@ -127,7 +127,12 @@ owner has not confirmed.
   the look, the copy and the timing the owner approved on 2026-12-28: a dark
   rounded panel, one screen tall, where liquid art pours in for three seconds
   and then never stops, with a glass menu of its own (services, events,
-  language). The site's header stays out until the cover has left the screen
+  language). The booking button sits in the middle of the panel and, right
+  after the words (at once if the visitor scrolls first), comes in as a
+  calendar in a circle that opens to both sides into the invitation (the
+  owner asked for it on 2026-12-29). Design options under comparison live in
+  `src/lib/ab-variants.ts` and switch from a floating button that exists only
+  in development (`src/components/dev`). The site's header stays out until the cover has left the screen
   (`data-cover`). The logo is never glass or liquid: the art goes behind it.
   The art is video made beforehand, an entrance and a loop that starts where
   the entrance ends, each one wide and tall and in AV1 and H.264
@@ -229,87 +234,8 @@ owner has not confirmed.
 - `/terms` and `/privacy` still describe the retired member profiles and
   must be rewritten; the footer hides them while `legal.status` is a draft.
 - Retired routes 301 in `src/lib/search-aliases.ts`: `/aperture*`, `/me`, `/u/*`, `/campus-leader` and the old event microsites
-  go to `/events`; `/redeem`, `/sign-in`, `/sign-up` go to `/`; `/recap`
-  goes to `/wrapped`. Do not rebuild them.
-- `/wrapped` (`/en/wrapped`) is the community's year in Wrapped-style
-  stories and the only authenticated page, hidden behind the
-  `VITE_RECAP_ENABLED` build flag (`src/lib/recap-flag.ts`): unless it is
-  "true" both routes 404. The first recap, `/recap`, is retired and 301s
-  here. Clerk signs the member in with Google, GitHub or a code by email,
-  and the account's email has to be the one they used on Luma;
-  `src/server/recap.ts` looks it up in the `recap_*` tables in Neon
-  (`DATABASE_URL`) and returns only that person's figures. The routes
-  render chromeless inside `SiteLayout`, stay `noindex`, and are 9:16 (full
-  screen on phones, a centred frame on desktop).
-  - The stories live in `src/components/wrapped`. `getMyWrapped` reads one
-    person's 2026 in one read-only transaction and `buildWrapped`
-    (`data.ts`) shapes it; `wrapped-page.tsx` puts `ClerkProvider` around
-    the intro, the gates and the player. The intro (`gate.tsx`) always
-    comes first: three example stories of a made-up member fanned out, the
-    year as the title, then Google, GitHub and the email code when signed
-    out, or one "Continuar" when signed in. Google and GitHub return to
-    `?sso`, which finishes the sign-in. The stories are cover, events,
-    people (event cards that flip to the new faces), someone (how many of
-    your events the person who shared the most of them was at, computed in
-    SQL and never named), credits (a receipt), busiest month, weekday,
-    streak and summary; after the cover each one shows only when that year
-    has enough for it (`STORIES` in `stories.tsx`). Nothing turns on its
-    own: a tap, a click, a swipe or the arrow keys move between them; the
-    tap zones never take focus, so the arrow keys leave no outline. The
-    summary is an identity line (`identityOf`), the year as dots and a
-    short ledger. Every story but credits downloads as a 1080 by 1920 PNG
-    of its own still (`story-stills.ts`), so the money stays out of every
-    image; the button downloads, with no share sheet, and phones save to
-    their files. Beside it, on every story, X and LinkedIn open their
-    share pages with `https://www.ailabs.sv/wrapped` (no locale) and a
-    third button copies that link. The images render one by
-    one as soon as the year arrives, behind the intro (`images.ts`), so a
-    download is a tap. A beat plays under the stories
-    (`public/wrapped/beat.mp3`, `beat.ts`): sixteen bars of jazzy
-    house at 126 BPM, half house and half jazz, with a tenor sax riffing
-    across the whole loop, made with ElevenLabs Music, cut on the bar,
-    crossed in a rest where its two passages sound most alike, with half
-    a second of wrap-around on each side and looped by Web Audio, so it never
-    seams. The "Continuar" tap unlocks it (browsers allow sound only after
-    a tap); it stops while the tab is away, the button at the top right
-    mutes it, and a link that skips the intro stays silent until that
-    button is tapped. If the loop is ever replaced, `LOOP_END` in `beat.ts`
-    changes with it. The look is its own:
-    night, crossing waves at the top and the foot, Unbounded (imported
-    only here) over the site's Plus Jakarta Sans, short playful lines with
-    at most two emoji, and the big numbers and every shape printed as
-    halftone on the hero's 8px grid (`print.tsx`, painters in `shapes.ts`);
-    ledger and receipt rows are type. `still.ts` sets a still and renders
-    the PNG; the intro's examples (`preview.ts`) are three of the same
-    stills. In `vite dev`,
-    `?demo=fixture`, `?demo=uno` or `?demo=db` plays a made-up member, a
-    one-event member or the preview member after the intro, `?demo=fuera`
-    shows the intro signed out, and `?ver=<id>` opens one story without
-    the intro.
-  - Credits are the owner's per-person figures for 2026, read
-    from each event's name (`creditsOf`): Cursor and Devin US$20 an event,
-    Codex and OpenAI US$50 each and counted as one tool (Astra Commons gave
-    both), ElevenLabs 22, Grok 20, Notion 60, v0 10 for Prompt to
-    Production and 30 for Zero to Agent, and the Buildathon US$550 in place
-    of anything else that day, shown as its own "Kit Buildathon" because it
-    mixed several tools. Claude, Clerk and GitHub gave none. An event
-    whose name says nothing falls back to the pools recorded there; a
-    registration without a check-in counts the codes it claimed. The screen
-    calls the figure approximate.
-
-  Other people are only ever counted, never named. The repo is public, so
-  community emails never enter git or the bundle. Guest lists come from two
-  Luma accounts: the browser scrape (`.recap/luma.json`) and a CSV export
-  converted by `scripts/luma-csv.mts` (`.recap/luma-walter.json`). Re-run
-  them and the Neon dump (`scripts/dump-neon.mts`), then `pnpm recap:build`
-  writes the gitignored `.recap/recap.json` and `pnpm recap:load` replaces
-  the `recap_*` tables with it. In-person events with only a count
-  (`COUNT_ONLY_EVENTS`) add to community totals, never to a person's
-  recap; virtual ambassador AMAs stay out. Without
-  `VITE_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` the middleware stays off
-  and `/wrapped` shows a neutral notice (in `vite dev` it plays the most
-  active member's figures); the rest of the site never needs
-  env vars.
+  and the community recaps `/recap` and `/wrapped` go to `/events`;
+  `/redeem`, `/sign-in`, `/sign-up` go to `/`. Do not rebuild them.
 - Measurement is Google Analytics 4 (`src/lib/analytics.ts`), on since
   2026-12-28 with the owner's `GA_MEASUREMENT_ID`; the owner decided not to
   wait for the cookie notice and the rewritten `/privacy`, which come later.
@@ -319,25 +245,21 @@ owner has not confirmed.
   analytics denied where consent comes first (the site has no banner). The one
   event of our own is `diagnostico_agendado`, with the topic picked and nothing
   the visitor typed.
-- The site persists nothing else and takes no payments. Neon is read
-  only by `/wrapped`, which writes nothing. Keep it that
-  way unless the owner decides otherwise.
+- The site persists nothing else: no database, no auth, no payments. Keep
+  it that way unless the owner decides otherwise.
 
 ## Stack
 
 - React 19 and strict TypeScript, TanStack Start and TanStack Router on
   Vite, Tailwind CSS v4 with shadcn/Base UI primitives, Vitest and Testing
-  Library, pnpm. The build needs no environment variables; `/wrapped` needs
-  `VITE_RECAP_ENABLED=true`, the two Clerk keys and `DATABASE_URL`.
+  Library, pnpm. The build needs no environment variables.
 
 Performance invariants for public pages (guarded by
 `src/lib/performance-guards.test.ts`):
 
 - The root `beforeLoad` resolves the locale from the pathname with
   `createIsomorphicFn`, so client navigation never waits on a server
-  function. Clerk and the Neon driver stay scoped to `/wrapped`:
-  `ClerkProvider` wraps only its routes, never `__root__`, so
-  public pages ship no auth client.
+  function. No auth client or database driver ships.
 - WebGL only in the home's cover (`cover-liquid.ts`, some 140 KB of Three.js
   loaded on demand, never imported statically). Live halftone is 2D canvas
   (`HalftoneCanvas`, `HalftoneLens`, `HalftoneFigure`, `PrintCell`) that only
@@ -363,9 +285,6 @@ Performance invariants for public pages (guarded by
 - `src/components/halftone` — `HalftoneCanvas`, `HalftoneLens`,
   `HalftoneFigure`, `HalftoneIcon`, `HalftoneLogo` and the GSAP `Reveal`
 - `src/components/ui` — shared shadcn/Base UI primitives; reuse before adding
-- `src/components/wrapped` — the `/wrapped` stories, the halftone press,
-  the player, the sign-in gate and the share image
-- `src/server` — server functions; `recap.ts` reads the `recap_*` tables
 - `src/content` — localized content, the contract, event photo lists and
   `booking.ts`
 - `src/lib` — SEO helpers, search aliases, service page ids, logo dots
@@ -470,6 +389,3 @@ this brief; do not let new files add to them.
   they go in a `ledger` like Supabase's.
 - Provide one real before-and-after for the automation page
   (`servicePages.automation.example`) and any photos worth adding.
-- Turn on Google and GitHub as social connections in the Clerk dashboard
-  (production needs the owner's own OAuth credentials) for the `/wrapped`
-  intro.

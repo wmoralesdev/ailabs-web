@@ -23,8 +23,6 @@ export default [
       "tmp/**",
       "ds-bundle/**",
       ".ds-sync/**",
-      ".recap/**",
-      "public/recap-viaje/**",
     ],
   },
 ]

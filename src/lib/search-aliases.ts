@@ -31,11 +31,8 @@ const EVENTS = "/events"
 const TRAINING = "/capacitacion-ia-el-salvador"
 const AUTOMATION = "/automatizacion-ia-el-salvador"
 const COMMUNITY = "/community"
-/** The member-only year in stories; not a public page, never in the sitemap. */
-const WRAPPED = "/wrapped"
-
 /** Where an alias or a retired page sends the visitor. */
-export type AliasDestination = PublicPagePath | typeof WRAPPED
+export type AliasDestination = PublicPagePath
 
 /**
  * One segment each, so the existing `/$locale` matcher can 301 before 404.
@@ -107,9 +104,9 @@ export const SEARCH_ALIASES: Readonly<Record<string, PublicPagePath>> = {
 /**
  * Pages that no longer exist. Community pages (the Campus Leader
  * application, the Aperture directory, join flow, dashboard and `/u/`
- * profiles) and the two workshop microsites 301 to the events index.
- * The credit redemption and sign-in flows 301 home, and the first
- * community recap 301s to `/wrapped`.
+ * profiles), the two workshop microsites and the community recaps
+ * (`/recap`, `/wrapped`) 301 to the events index. The credit redemption
+ * and sign-in flows 301 home.
  */
 const RETIRED_TO_EVENTS = new Set([
   "/campus-leader",
@@ -118,10 +115,10 @@ const RETIRED_TO_EVENTS = new Set([
   "/me",
   "/events/modo-fundador",
   "/events/get-competitive-quick",
+  "/recap",
+  "/wrapped",
 ])
 const RETIRED_TO_HOME = new Set(["/redeem", "/sign-in", "/sign-up"])
-/** The first community recap; its stories now live on `/wrapped`. */
-const RETIRED_TO_WRAPPED = new Set(["/recap"])
 
 /** Lowercase path without a trailing slash. `/` stays `/`. */
 export function normalizeAliasPath(pathname: string): string {
@@ -154,9 +151,6 @@ export function searchAliasDestination(
   }
   if (underAny(path, RETIRED_TO_HOME)) {
     return HOME
-  }
-  if (underAny(path, RETIRED_TO_WRAPPED)) {
-    return WRAPPED
   }
   return SEARCH_ALIASES[path] ?? null
 }

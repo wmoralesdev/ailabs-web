@@ -54,12 +54,12 @@ describe("search aliases", () => {
     expect(searchAliasDestination("/use-cases")).toBeNull()
   })
 
-  it("sends the retired recap to the year in stories", () => {
-    expect(searchAliasDestination("/recap")).toBe("/wrapped")
-    expect(searchAliasDestination("/Recap/")).toBe("/wrapped")
-    expect(aliasRedirectHref("/en/recap")).toBe("/en/wrapped")
-    expect(aliasRedirectHref("/recap", "?ver=racha")).toBe("/wrapped?ver=racha")
-    expect(searchAliasDestination("/wrapped")).toBeNull()
+  it("sends the retired community recaps to events", () => {
+    expect(searchAliasDestination("/recap")).toBe("/events")
+    expect(searchAliasDestination("/Recap/")).toBe("/events")
+    expect(searchAliasDestination("/wrapped")).toBe("/events")
+    expect(aliasRedirectHref("/en/wrapped")).toBe("/en/events")
+    expect(aliasRedirectHref("/en/recap")).toBe("/en/events")
   })
 
   it("sends the retired redemption and sign-in flows home", () => {
